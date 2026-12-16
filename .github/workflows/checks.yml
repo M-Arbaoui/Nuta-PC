@@ -7,6 +7,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Also startable by hand, so the suite can be run on a fork whose
+  # push-triggered workflows are still waiting to be enabled.
+  workflow_dispatch:
 
 concurrency:
   group: checks-${{ github.workflow }}-${{ github.ref }}
