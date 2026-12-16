@@ -109,7 +109,7 @@ describe('mediaTagger', () => {
     let p = 0;
     const vendorLen = readU32Le(vc, p);
     p += 4;
-    expect(decoder.decode(vc.subarray(p, p + vendorLen))).toBe('BitChord');
+    expect(decoder.decode(vc.subarray(p, p + vendorLen))).toBe('Nuta');
     p += vendorLen;
     const count = readU32Le(vc, p);
     p += 4;

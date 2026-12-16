@@ -25,7 +25,7 @@ const FLAC_TYPE_PADDING = 1;
 const FLAC_TYPE_VORBIS_COMMENT = 4;
 const FLAC_TYPE_PICTURE = 6;
 const FLAC_PICTURE_FRONT_COVER = 3;
-const FLAC_VENDOR = 'BitChord';
+const FLAC_VENDOR = 'Nuta';
 
 const MP4_CONTAINERS = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl']);
 const COVER_FETCH_TIMEOUT_MS = 8_000;
