@@ -1269,7 +1269,7 @@ export default function DownloadsPage() {
 
       {allEntries.length > 0 && (
         <footer className={detailFooter}>
-          <p>Stored locally in Music/BitChord</p>
+          <p>Stored locally in Music/Nuta</p>
         </footer>
       )}
 

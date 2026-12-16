@@ -9,7 +9,7 @@
  * version numbers and never a desktop installer to update to.
  */
 
-export const UPDATE_REPO = 'TeamBitChord/BitChord-PC';
+export const UPDATE_REPO = 'M-Arbaoui/Nuta-PC';
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
 export const RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases/latest`;
 

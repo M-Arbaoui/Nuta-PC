@@ -195,7 +195,7 @@ async function currentSession(rejectedToken: string | null): Promise<Session> {
         } else {
           console.warn('BitChord: addon auth: the verification service didn’t answer', error);
           refusal = {
-            message: 'Couldn’t reach BitChord’s addon verification service',
+            message: 'Couldn’t reach Nuta’s addon verification service',
             untilMs: Date.now() + TRANSIENT_BACKOFF_MS,
             transient: true,
           };
@@ -239,7 +239,7 @@ async function service(path: string, init?: RequestInit): Promise<unknown> {
     throw new AttestRefused('BitChord’s addon verification service doesn’t support the desktop app yet');
   }
   throw new AttestRefused(
-    `BitChord couldn’t verify this computer: ${error.message || `HTTP ${response.status}`}`,
+    `Nuta couldn’t verify this computer: ${error.message || `HTTP ${response.status}`}`,
     error.error === 'outdated_app' ? TRANSIENT_BACKOFF_MS : REFUSED_BACKOFF_MS,
   );
 }
@@ -304,7 +304,7 @@ function proof(s: Session, host: string): string {
 async function authHeaders(url: URL, rejectedToken: string | null): Promise<Record<string, string>> {
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
   if (url.protocol !== 'https:' && !loopback) {
-    throw new AddonError('This addon asks for BitChord verification but isn’t using HTTPS', 'unauthenticated');
+    throw new AddonError('This addon asks for Nuta verification but isn’t using HTTPS', 'unauthenticated');
   }
   const s = await currentSession(rejectedToken);
   return { [TOKEN_HEADER]: s.token, [PROOF_HEADER]: proof(s, normalizeHost(url.hostname)) };
@@ -312,8 +312,8 @@ async function authHeaders(url: URL, rejectedToken: string | null): Promise<Reco
 
 function rejectionMessage(code: string | null): string {
   if (code === 'stale_proof') return 'This addon rejected the request because its clock, or this computer’s, is wrong';
-  if (code === 'unavailable') return 'This addon couldn’t check BitChord’s verification right now';
-  return `This addon didn’t accept BitChord’s verification${code ? ` (${code})` : ''}`;
+  if (code === 'unavailable') return 'This addon couldn’t check Nuta’s verification right now';
+  return `This addon didn’t accept Nuta’s verification${code ? ` (${code})` : ''}`;
 }
 
 function authState(): AddonAuthState {

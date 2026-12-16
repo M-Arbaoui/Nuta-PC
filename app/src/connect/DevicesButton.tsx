@@ -112,7 +112,7 @@ function DevicesPanel({ onDone }: { onDone: () => void }) {
       ))}
       {away.length > 0 && <Header>Paired, not here</Header>}
       {away.map((d) => (
-        <Row key={d.id} icon={iconOf(d)} title={d.name} subtitle="Open BitChord on it, on this network" disabled />
+        <Row key={d.id} icon={iconOf(d)} title={d.name} subtitle="Open Nuta on it, on this network" disabled />
       ))}
       {devices.length === 0 && (
         <p className="px-2 py-1.5 type-footnote text-secondary">

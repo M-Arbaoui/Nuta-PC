@@ -49,7 +49,7 @@ afterEach(() => {
 });
 
 describe('SettingsPage colophon', () => {
-  it('renders BitChord Desktop footer links without version and hides them during search', () => {
+  it('renders Nuta Desktop footer links without version and hides them during search', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     act(() => {
       root.render(
@@ -63,8 +63,8 @@ describe('SettingsPage colophon', () => {
 
     const footer = host.querySelector('footer');
     expect(footer).not.toBeNull();
-    expect(footer!.textContent).toContain('BitChord Desktop');
-    expect(footer!.textContent).not.toMatch(/BitChord Desktop\s+v?\d/);
+    expect(footer!.textContent).toContain('Nuta Desktop');
+    expect(footer!.textContent).not.toMatch(/Nuta Desktop\s+v?\d/);
     expect(footer!.textContent).toContain('GitHub');
     expect(footer!.textContent).toContain('Developer');
     expect(footer!.textContent).toContain('Discord');
@@ -73,11 +73,11 @@ describe('SettingsPage colophon', () => {
 
     const githubLink = Array.from(footer!.querySelectorAll('a')).find((a) => a.textContent === 'GitHub')!;
     act(() => githubLink.click());
-    expect(mockOpenExternal).toHaveBeenCalledWith('https://github.com/TeamBitChord/BitChord-PC');
+    expect(mockOpenExternal).toHaveBeenCalledWith('https://github.com/M-Arbaoui/Nuta-PC');
 
     const devLink = Array.from(footer!.querySelectorAll('a')).find((a) => a.textContent === 'Developer')!;
     act(() => devLink.click());
-    expect(mockOpenExternal).toHaveBeenCalledWith('https://github.com/TeamBitChord/BitChord-PC/graphs/contributors');
+    expect(mockOpenExternal).toHaveBeenCalledWith('https://github.com/M-Arbaoui/Nuta-PC/graphs/contributors');
 
     const input = host.querySelector('input[aria-label="Search settings"]') as HTMLInputElement;
     act(() => {

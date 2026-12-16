@@ -220,7 +220,7 @@ function fromPage(event: { sender: Electron.WebContents; senderFrame?: Electron.
 function serveBridge(): void {
   ipcMain.handle('bitchord-bridge:call', async (event, message: unknown) => {
     if (!isBridgeRequest(message)) return null;
-    if (!fromPage(event)) return errorResponse(message.id, 'forbidden', 'Only the BitChord page may use the bridge.');
+    if (!fromPage(event)) return errorResponse(message.id, 'forbidden', 'Only the Nuta page may use the bridge.');
     return (isAddonRequest(message) ? handleAddonRequest(message) : dispatch(message)).catch((error: unknown) => errorResponse(message.id, 'internal', String(error)));
   });
 
@@ -259,7 +259,7 @@ function createMainWindow(): void {
     height: 820,
     minWidth: 760,
     minHeight: 560,
-    title: 'BitChord',
+    title: 'Nuta',
     show: false,
     backgroundColor: '#000000',
     autoHideMenuBar: true,

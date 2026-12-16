@@ -191,8 +191,8 @@ describe('Sidebar Downloads placement', () => {
 
 describe('DownloadsPage', () => {
   it('renders total duration, embedded media cover images/tags, Android tabs, active queue, and playback', async () => {
-    const song1Path = 'C:\\Music\\BitChord\\songs\\The Weeknd - After Hours.flac';
-    const song2Path = 'C:\\Music\\BitChord\\songs\\M83 - Midnight City.m4a';
+    const song1Path = 'C:\\Music\\Nuta\\songs\\The Weeknd - After Hours.flac';
+    const song2Path = 'C:\\Music\\Nuta\\songs\\M83 - Midnight City.m4a';
     mockList.mockResolvedValue([
       {
         path: song1Path,
@@ -251,7 +251,7 @@ describe('DownloadsPage', () => {
     expect(host.textContent).toContain('Downloads');
     expect(host.textContent).toContain('2 songs · 2 albums · 38.0 MB · 10 min');
     expect(host.textContent).not.toContain('Total duration:');
-    expect(host.textContent).toContain('Stored locally in Music/BitChord');
+    expect(host.textContent).toContain('Stored locally in Music/Nuta');
     expect(host.querySelector('button[title="Toggle Download Lyrics with Songs"]')).toBeNull();
     expect(host.textContent).toContain('Active Queue');
     expect(host.textContent).toContain('Starboy');
@@ -283,7 +283,7 @@ describe('DownloadsPage', () => {
   });
 
   it('shows playing indicator, three-dot menu, and quality symbols in Songs square grid mode without text badges', async () => {
-    const song1Path = 'C:\\Music\\BitChord\\songs\\The Weeknd - After Hours.flac';
+    const song1Path = 'C:\\Music\\Nuta\\songs\\The Weeknd - After Hours.flac';
     mockNowPlaying = { videoId: 'vid-1', title: 'After Hours', artist: 'The Weeknd' };
     mockPlayerStatus = 'playing';
     mockList.mockResolvedValue([

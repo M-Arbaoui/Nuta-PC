@@ -26,7 +26,7 @@ export default function SpotifyPage() {
     return (
       <>
         <PageHeader title="Spotify" />
-        <EmptyState title="Update the extension" detail="This version of the BitChord extension doesn’t include Spotify yet." />
+        <EmptyState title="Update the extension" detail="This version of the Nuta extension doesn’t include Spotify yet." />
       </>
     );
   }
