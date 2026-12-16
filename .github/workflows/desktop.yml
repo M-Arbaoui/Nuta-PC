@@ -37,7 +37,10 @@ jobs:
             os: windows-latest
             target: --win
           - name: macOS
-            os: macos-latest
+            # Intel image on purpose: the arm64 macos-latest queue has been
+            # cancelled for lack of hosted capacity. electron-builder still
+            # builds both the arm64 and x64 dmgs here.
+            os: macos-15-intel
             target: --mac
           - name: Linux
             os: ubuntu-latest
