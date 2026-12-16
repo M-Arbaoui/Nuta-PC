@@ -30,8 +30,8 @@ const release = (extra: Record<string, unknown> = {}) => ({
 });
 
 describe('updateRelease', () => {
-  it('reads releases from the BitChord-PC repository only', () => {
-    expect(LATEST_RELEASE_API).toBe('https://api.github.com/repos/TeamBitChord/BitChord-PC/releases/latest');
+  it('reads releases from the Nuta-PC repository only', () => {
+    expect(LATEST_RELEASE_API).toBe('https://api.github.com/repos/M-Arbaoui/Nuta-PC/releases/latest');
   });
 
   it('compares versions numerically, padding missing parts', () => {
