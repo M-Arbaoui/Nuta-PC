@@ -32,6 +32,29 @@ describe('home', () => {
   });
 });
 
+describe('home when YouTube ships a shelf kind this build cannot name', () => {
+  /** The captured Home page with one section of a renderer youtubei.js has no class for. */
+  const withUnknownShelf = () => {
+    const data = fixture('browse-home');
+    let list: { contents?: unknown[] } | undefined;
+    const walk = (node: unknown) => {
+      if (!node || typeof node !== 'object') return;
+      for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+        if (key === 'sectionListRenderer') list = value as { contents?: unknown[] };
+        else walk(value);
+      }
+    };
+    walk(data);
+    list?.contents?.push({ musicGridCarouselShelfViewRenderer: { title: { runs: [{ text: 'New' }] } } });
+    return data;
+  };
+
+  it('the library throws building the feed, which is why Home reads the response raw', () => {
+    const response = { success: true, status_code: 200, data: withUnknownShelf() } as never;
+    expect(() => new YTMusic.HomeFeed(response, actions)).toThrow(/Expected node of any type/);
+  });
+});
+
 describe('explore', () => {
   it('lays out a list of songs as a tracks shelf', () => {
     const explore = new YTMusic.Explore(response('browse-explore'));

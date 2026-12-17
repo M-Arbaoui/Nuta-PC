@@ -62,9 +62,59 @@ function homePage(feed: YTMusic.HomeFeed): Paged<Shelf[]> {
   };
 }
 
+/**
+ * YouTube ships shelf kinds this youtubei.js build cannot name — the report is
+ * "Expected node of any type MusicCarouselShelf, MusicTasteBuilderShelf, got
+ * MusicGridCarouselShelfView" — and HomeFeed's own constructor throws on them
+ * (`.as(MusicCarouselShelf, MusicTastebuilderShelf)`) before any of our mapping
+ * runs. safeSections cannot help there: the page object never comes into being.
+ * So ask for the same browse response and read it raw, which is exactly what
+ * safeSections was written to walk.
+ */
+const UNNAMEABLE_SHELF = /Expected node of any type/i;
+
+async function fetchRawHome(yt: YTMusic, continuation?: string): Promise<unknown> {
+  const response = continuation
+    ? await yt.actions.execute('/browse', { continuation, client: 'YTMUSIC' })
+    : await yt.actions.execute('/browse', { browseId: 'FEmusic_home', client: 'YTMUSIC' });
+  return response.data;
+}
+
+/** The continuation a raw Home page carries, read from the memo rather than a typed getter. */
+function rawHomeContinuation(page: unknown): string | null {
+  const memo = (page as { contents_memo?: { getType?: (type: { type: string }) => readonly unknown[] } })
+    ?.contents_memo;
+  for (const type of ['SectionList', 'SectionListContinuation']) {
+    const nodes = (memo?.getType?.({ type }) ?? []) as { continuation?: string | null }[];
+    const token = nodes.map((node) => node?.continuation).find((value): value is string => !!value);
+    if (token) return token;
+  }
+  return null;
+}
+
+function rawHomePage(page: unknown): Paged<Shelf[]> {
+  const continuation = rawHomeContinuation(page);
+  return {
+    data: mapHome(page),
+    next: continuation
+      ? () =>
+          orEnd(async () => {
+            const yt = await getMusicClient();
+            return rawHomePage(await fetchRawHome(yt, continuation));
+          }, [])
+      : null,
+  };
+}
+
 export async function fetchHome(): Promise<Paged<Shelf[]>> {
   const yt = await getMusicClient();
-  return homePage(await yt.music.getHomeFeed());
+  try {
+    return homePage(await yt.music.getHomeFeed());
+  } catch (error) {
+    if (!UNNAMEABLE_SHELF.test(String(error))) throw error;
+    console.warn('[Nuta] Home fell back to the raw response:', String(error));
+    return rawHomePage(await fetchRawHome(yt));
+  }
 }
 
 /** The New page: YouTube Music's Explore, minus its podcast and mood carousels (mappers drop those). */
