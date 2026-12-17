@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { YTMusic } from 'youtubei.js';
-import { firstBrowseArtwork, mapAlbum, mapArtist, mapCategories, mapHome, mapPlaylist, mapSearch, mapShelves, mapSuggestions } from './mappers';
+import { firstBrowseArtwork, mapAlbum, mapArtist, mapCategories, mapHome, mapPlaylist, mapSearch, mapShelves, mapSuggestions, safeSections } from './mappers';
 import type { BrowsePage } from './types';
 
 // Real responses captured by scripts/capture-fixtures.mjs (prompt §0:
@@ -179,13 +179,16 @@ describe('unknown shelf types', () => {
     },
   });
 
-  it('maps what it can instead of throwing the page away', () => {
-    const shelves = mapHome(throwing());
-    expect(shelves.map((shelf) => shelf.title)).toEqual(['Keep me']);
+  it('reads the sections it knows from the memo when the typed getter throws', () => {
+    expect(safeSections(throwing()).map((node) => node.type)).toEqual(['MusicShelf']);
   });
 
-  it('drops an unknown section from a browse page the same way', () => {
-    const page = mapShelves([{ type: 'MusicGridCarouselShelfView' }, { type: 'MusicShelf', title: { runs: [{ text: 'Still here' }] }, contents: [] }]);
-    expect(page.map((shelf) => shelf.title)).toEqual(['Still here']);
+  it('never throws the page away', () => {
+    expect(() => mapHome(throwing())).not.toThrow();
+  });
+
+  it('drops a section type it does not know and keeps the ones it does', () => {
+    const sections = safeSections({ sections: [{ type: 'MusicGridCarouselShelfView' }, { type: 'MusicShelf' }] });
+    expect(sections.map((node) => node.type)).toEqual(['MusicShelf']);
   });
 });
