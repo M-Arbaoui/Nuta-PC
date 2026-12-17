@@ -73,7 +73,12 @@ function homePage(feed: YTMusic.HomeFeed): Paged<Shelf[]> {
  */
 const UNNAMEABLE_SHELF = /Expected node of any type/i;
 
-async function fetchRawHome(yt: YTMusic, continuation?: string): Promise<unknown> {
+/** The one capability the raw browse path needs from the client. */
+type BrowseClient = {
+  actions: { execute: (endpoint: string, data?: object) => Promise<{ data: unknown }> };
+};
+
+async function fetchRawHome(yt: BrowseClient, continuation?: string): Promise<unknown> {
   const response = continuation
     ? await yt.actions.execute('/browse', { continuation, client: 'YTMUSIC' })
     : await yt.actions.execute('/browse', { browseId: 'FEmusic_home', client: 'YTMUSIC' });

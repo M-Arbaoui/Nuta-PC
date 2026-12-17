@@ -684,7 +684,57 @@
     animation: pill-catch 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  /* The wordmark: the N sits in place, and a copy of it takes one slow lap
+   around the word every eighteen seconds, then rests. */
+.nuta-wordmark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.nuta-wordmark-mark,
+.nuta-wordmark-runner {
+  display: inline-flex;
+  transition: opacity 0.6s ease;
+}
+.nuta-wordmark-runner {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  opacity: 0;
+  animation: nuta-n-orbit 18s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  will-change: transform;
+}
+/* The resting N hands over to the runner as it leaves, and takes it back. */
+.nuta-wordmark-mark {
+  animation: nuta-n-handover 18s steps(1, end) infinite;
+}
+@keyframes nuta-n-handover {
+  0%, 96%, 100% { opacity: 1; }
+  4.5% { opacity: 0; }
+}
+@keyframes nuta-n-orbit {
+  0%, 4% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  6% { opacity: 1; }
+  18% { transform: translate(30px, -12px) rotate(90deg); }
+  34% { transform: translate(48px, 3px) rotate(180deg); }
+  50% { transform: translate(30px, 18px) rotate(270deg); }
+  66% { transform: translate(0, 24px) rotate(360deg); }
+  82% { transform: translate(-16px, 6px) rotate(450deg); }
+  94% { transform: translate(0, 0) rotate(540deg); opacity: 1; }
+  96%, 100% { transform: translate(0, 0) rotate(540deg); opacity: 0; }
+}
+/* Off-screen or unfocused: hold the lap where it is. */
+body[data-logo-paused='true'] .nuta-wordmark-runner,
+body[data-logo-paused='true'] .nuta-wordmark-mark {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nuta-wordmark-runner { animation: none; opacity: 0; }
+  .nuta-wordmark-mark { animation: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {

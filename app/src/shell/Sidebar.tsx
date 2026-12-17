@@ -3,7 +3,8 @@ import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { useLocation, useNavigate } from 'react-router';
 import { PrefetchLink, PrefetchNavLink } from '@/components/PrefetchLink';
-import { LogoMark } from '@/components/icons/LogoMark';
+import { Artwork } from '@/components/music/Artwork';
+import { LogoWordmark } from './LogoWordmark';
 import {
   AlbumsIcon,
   AllPlaylistsIcon,
@@ -164,7 +165,16 @@ function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
             <li key={playlist.id}>
               <SectionNavLink to={hrefFor(playlist) ?? '/library/playlists'} className={item} onNavigate={onNavigate}>
                 <span className={icon}>
-                  <ListMusic size={17} strokeWidth={1.8} />
+                  {playlist.thumbnail ? (
+                    <Artwork
+                      src={playlist.thumbnail}
+                      displayWidth={48}
+                      radius="var(--radius-artwork-small)"
+                      className="size-6"
+                    />
+                  ) : (
+                    <ListMusic size={17} strokeWidth={1.8} />
+                  )}
                 </span>
                 <span className={navLabel}>{playlist.title}</span>
                 {isCurrent && (
@@ -240,7 +250,8 @@ export function Sidebar() {
   const softwareUpdate = useSoftwareUpdate();
   const signedIn = useSignedIn();
   const spotifySignedIn = useSpotifySignedIn();
-  const close = () => setDrawerOpen(false);
+  // Navigating leaves a docked sidebar alone; only the phone drawer closes.
+  const close = () => { if (!config.desktop) setDrawerOpen(false); };
   const inSettings = isSettingsPath(location.pathname);
   const closeButton = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -250,7 +261,7 @@ export function Sidebar() {
   useEffect(() => {
     if (lastLocation.current === location.key) return;
     lastLocation.current = location.key;
-    setDrawerOpen(false);
+    if (!config.desktop) setDrawerOpen(false);
   }, [location.key, setDrawerOpen]);
 
   useEffect(() => {
@@ -290,14 +301,14 @@ export function Sidebar() {
         id="nuta-sidebar"
         ref={panel}
         inert={config.desktop && !drawerOpen}
-        className={`glass-pill absolute bottom-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col overflow-hidden rounded-none shadow-none! [contain:layout_style] after:shadow-[inset_-1px_0_0_var(--glassMaterialInnerStroke)]! ${config.desktop ? 'top-11 [--glassMaterialBackground:var(--nuta-navigation-background)] max-sm:w-[min(280px,100vw)] -translate-x-full transition-transform duration-(--duration-panel) ease-panel motion-reduce:transition-none data-[open=true]:translate-none' : 'top-0 max-sm:invisible max-sm:w-[min(280px,100vw)] max-sm:-translate-x-full max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:data-[open=true]:visible max-sm:data-[open=true]:translate-none'}`}
+        className={`glass-pill absolute bottom-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col overflow-hidden rounded-none shadow-none! [contain:layout_style] after:shadow-[inset_-1px_0_0_var(--glassMaterialInnerStroke)]! ${config.desktop ? 'top-9 [--glassMaterialBackground:var(--nuta-navigation-background)] max-sm:w-[min(280px,100vw)] -translate-x-full transition-transform duration-(--duration-panel) ease-panel motion-reduce:transition-none data-[open=true]:translate-none' : 'top-0 max-sm:invisible max-sm:w-[min(280px,100vw)] max-sm:-translate-x-full max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:data-[open=true]:visible max-sm:data-[open=true]:translate-none'}`}
         data-open={drawerOpen}
         aria-label="Main"
       >
         {MAC_TRAFFIC_LIGHTS && !config.desktop && (
           <div className="relative z-1 h-10 flex-none" style={{ WebkitAppRegion: 'drag' } as CSSProperties} aria-hidden="true" />
         )}
-        <div className={`relative z-1 flex shrink-0 items-center justify-between px-4.5 ${MAC_TRAFFIC_LIGHTS && !config.desktop ? 'h-12' : 'mt-1 h-15'}`}>
+        <div className={`relative z-1 flex shrink-0 items-center justify-between px-4.5 ${config.desktop ? 'h-13' : MAC_TRAFFIC_LIGHTS ? 'h-12' : 'mt-1 h-15'}`}>
           <PrefetchLink
             to="/home"
             state={{ restoreScroll: true }}
@@ -311,11 +322,11 @@ export function Sidebar() {
               close();
             }}
           >
-            {/* White on dark, as Apple's own wordmark; tints to the artist's colour on artist pages while leaving the text primary. */}
-            <LogoMark size={22} className="transition-colors duration-200 [color:var(--artist-icon,var(--systemPrimary))]" />
-            <span className="type-[700_19px/24px] tracking-[-0.01em]">uta</span>
+            {/* White on dark, as Apple's own wordmark; the N takes a slow lap
+                around it every eighteen seconds. */}
+            <LogoWordmark size={22} />
           </PrefetchLink>
-          <button ref={closeButton} type="button" className={`grid size-9 place-items-center rounded-nav text-secondary hover:bg-quinary hover:text-primary ${config.desktop ? '' : 'sm:hidden'}`} aria-label="Close menu" onClick={close}>
+          <button ref={closeButton} type="button" className={`grid size-9 place-items-center rounded-nav text-secondary hover:bg-quinary hover:text-primary ${config.desktop ? '' : 'sm:hidden'}`} aria-label="Close menu" onClick={() => setDrawerOpen(false)}>
             <X size={18} />
           </button>
         </div>
@@ -393,7 +404,7 @@ export function Sidebar() {
           </div>
         </div>
       </nav>
-      {drawerOpen && <div data-nav-scrim className={`absolute inset-x-0 bottom-0 z-[calc(var(--z-web-chrome)-1)] bg-scrim ${config.desktop ? 'top-11' : 'top-0 hidden max-sm:block'}`} onClick={close} aria-hidden="true" />}
+      {drawerOpen && !config.desktop && <div data-nav-scrim className={`absolute inset-x-0 bottom-0 z-[calc(var(--z-web-chrome)-1)] bg-scrim ${config.desktop ? 'top-11' : 'top-0 hidden max-sm:block'}`} onClick={close} aria-hidden="true" />}
     </>
   );
 }
