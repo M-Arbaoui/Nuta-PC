@@ -179,7 +179,7 @@ export function AppShell() {
           <main
             ref={scrollRef}
             id="scrollable-page"
-            className={`absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in ${config.desktop ? `pt-[calc(2.75rem+0.75rem)] transition-[padding-left] duration-(--duration-panel) ease-panel motion-reduce:transition-none ${drawerOpen ? 'pl-(--web-navigation-width)' : ''}` : 'sm:pl-(--web-navigation-width) max-sm:pt-(--mobile-top-bar-height)'}`}
+            className={`absolute inset-x-0 bottom-0 overflow-x-hidden overflow-y-auto overscroll-contain will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in ${config.desktop ? `top-[calc(2.75rem+3rem)] transition-[padding-left] duration-(--duration-panel) ease-panel motion-reduce:transition-none ${drawerOpen ? 'pl-(--web-navigation-width)' : ''}` : 'top-0 sm:pl-(--web-navigation-width) max-sm:pt-(--mobile-top-bar-height)'}`}
           >
             <div ref={contentRef} className="min-h-full pb-[calc(var(--player-pill-height)+var(--player-bottom-offset)+40px)]">
               <Outlet />
