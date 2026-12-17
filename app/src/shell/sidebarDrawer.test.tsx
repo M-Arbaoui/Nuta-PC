@@ -58,7 +58,7 @@ describe('desktop navigation drawer', () => {
     expect(query('[aria-label="Settings"]')).toBeTruthy();
   });
 
-  it('closes via X, Escape, and the outside backdrop, returning focus', () => {
+  it('closes via X and Escape, returning focus', () => {
     open();
     click('[aria-label="Close menu"]');
     expect(document.activeElement).toBe(openButton());
@@ -67,19 +67,18 @@ describe('desktop navigation drawer', () => {
     act(() => query('[aria-label="Close menu"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
     expect(panel().inert).toBe(true);
     expect(document.activeElement).toBe(openButton());
-    open();
-    click('[data-nav-scrim]');
-    expect(panel().inert).toBe(true);
+    // No backdrop on the desktop: the sidebar is docked, the page beside it is
+    // not dimmed, and closing is the X or Escape.
+    expect(host.querySelector('[data-nav-scrim]')).toBeNull();
   });
 
-  it('uses the same /new route for Explore and closes on navigation or Back', () => {
+  it('uses the same /new route for Explore and stays docked through navigation', () => {
     open();
     click('#nuta-sidebar a[href="/new"]');
     expect(query('main').textContent).toBe('/new');
-    expect(panel().inert).toBe(true);
-    open();
+    expect(panel().inert).toBe(false);
     click('#back');
     expect(query('main').textContent).toBe('/home');
-    expect(panel().inert).toBe(true);
+    expect(panel().inert).toBe(false);
   });
 });

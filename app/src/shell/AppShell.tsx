@@ -67,6 +67,28 @@ export function AppShell() {
   const bannerDismissed = useUi((s) => s.installBannerDismissed);
   const dismissBanner = useUi((s) => s.dismissInstallBanner);
   const fullScreen = useUi((s) => s.fullScreen);
+  const drawerOpen = useUi((s) => s.drawerOpen);
+  // The desktop window opens with the sidebar docked (the Shelf direction).
+  // Set here rather than as the store's initial value, which is created before
+  // the desktop flag is known.
+  useEffect(() => {
+    if (config.desktop) useUi.getState().setDrawerOpen(true);
+  }, []);
+  // The wordmark's lap pauses whenever nobody is looking at the window.
+  useEffect(() => {
+    const apply = () => {
+      document.body.dataset.logoPaused = String(!document.hasFocus() || document.hidden);
+    };
+    apply();
+    window.addEventListener('focus', apply);
+    window.addEventListener('blur', apply);
+    document.addEventListener('visibilitychange', apply);
+    return () => {
+      window.removeEventListener('focus', apply);
+      window.removeEventListener('blur', apply);
+      document.removeEventListener('visibilitychange', apply);
+    };
+  }, []);
   const [fullScreenMounted, setFullScreenMounted] = useState(fullScreen);
   if (fullScreen && !fullScreenMounted) setFullScreenMounted(true);
   useEffect(() => { if (!fullScreen) setFullScreenMounted(false); }, [fullScreen]);
@@ -157,7 +179,7 @@ export function AppShell() {
           <main
             ref={scrollRef}
             id="scrollable-page"
-            className={`absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in ${config.desktop ? 'pt-[calc(2.75rem+var(--mobile-top-bar-height))]' : 'sm:pl-(--web-navigation-width) max-sm:pt-(--mobile-top-bar-height)'}`}
+            className={`absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in ${config.desktop ? `pt-[calc(2.75rem+0.75rem)] transition-[padding-left] duration-(--duration-panel) ease-panel motion-reduce:transition-none ${drawerOpen ? 'pl-(--web-navigation-width)' : ''}` : 'sm:pl-(--web-navigation-width) max-sm:pt-(--mobile-top-bar-height)'}`}
           >
             <div ref={contentRef} className="min-h-full pb-[calc(var(--player-pill-height)+var(--player-bottom-offset)+40px)]">
               <Outlet />

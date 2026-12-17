@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { PageHeader } from '@/components/PageHeader';
+import { TrendingHero } from '@/components/music/TrendingHero';
 import { Shelves, TrackShelf } from '@/components/music/ShelfView';
 import { LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
 import { useHome, useLibrary, useYouTubeReady } from '@/data/music/queries';
@@ -29,6 +30,16 @@ export default function HomePage() {
   const home = useHome();
   const recent = useRecentlyPlayed();
   const sentinel = useRef<HTMLDivElement>(null);
+
+  // YouTube's feed can carry its own, older Recently Played; the history wins, as on the phone.
+  // Memoised because a new array per render would re-shuffle the hero mid-view.
+  const pages = home.data?.pages;
+  const shelves = useMemo(() => {
+    const all = pages?.flatMap((page) => page.data) ?? [];
+    return all.filter(
+      (shelf) => !(recent.length > 0 && shelf.title.trim().toLowerCase() === RECENT_TITLE.toLowerCase()),
+    );
+  }, [pages, recent.length]);
 
   // Loads the next shelves before the bottom comes into view; after a failed
   // page it waits for Try Again rather than retrying on every scroll.
@@ -65,12 +76,11 @@ export default function HomePage() {
   if (!home.data) return <HomeSkeleton />;
 
   // YouTube's feed can carry its own, older Recently Played; the history wins, as on the phone.
-  const shelves = home.data.pages
-    .flatMap((page) => page.data)
-    .filter((shelf) => !(recent.length > 0 && shelf.title.trim().toLowerCase() === RECENT_TITLE.toLowerCase()));
+
   return (
     <>
       <PageHeader title="Home" />
+      <TrendingHero shelves={shelves} />
       {recent.length > 0 && <TrackShelf title={RECENT_TITLE} to="/library/recent" tracks={recent} source={RECENT_SOURCE} />}
       <Shelves shelves={shelves} />
       <div ref={sentinel} />

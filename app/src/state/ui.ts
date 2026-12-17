@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { config } from '@/config';
 
 export type SidePanel = 'up-next' | 'lyrics' | null;
 export type FullScreenPanel = 'lyrics' | 'queue' | null;
@@ -117,7 +118,9 @@ export const useUi = create<UiState>()((set) => ({
   setFullScreenPhase: (phase) => set({ fullScreenPhase: phase, fullScreen: phase !== 'closed' }),
   finishCloseFullScreen: () =>
     set((s) => (s.fullScreenPhase === 'closing' ? { fullScreenPhase: 'closed', fullScreen: false } : s)),
-  drawerOpen: false,
+  // The desktop app is a window, not a phone: the sidebar is docked open
+  // (the Shelf direction), and closing it hides it completely.
+  drawerOpen: config.desktop,
   setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
   installBannerDismissed: sessionStorage.getItem(BANNER_KEY) === '1',
   dismissInstallBanner: () => {
