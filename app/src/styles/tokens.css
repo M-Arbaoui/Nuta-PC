@@ -87,6 +87,7 @@
   --systemSecondary-onDark: #ffffffa3;
   --systemTertiary-onDark: #ffffff66;
 
+  --nuta-navigation-background: #f7f8f2;
   --keyColor: #5e8c00;
   --keyColor-rgb: 94, 140, 0;
   --keyColor-rollover: #4e7500;
@@ -171,6 +172,7 @@
     --systemQuaternary: #ffffff1a;
     --systemQuinary: #ffffff0d;
 
+    --nuta-navigation-background: #151824;
     --keyColor: #8175ff;
     --keyColor-rgb: 129, 117, 255;
     --keyColor-rollover: #9a8fff;

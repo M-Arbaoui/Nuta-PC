@@ -1,5 +1,5 @@
-import { ArrowUpRight, CircleArrowDown, ListMusic, Settings } from 'lucide-react';
-import type { CSSProperties, MouseEvent } from 'react';
+import { ArrowUpRight, CircleArrowDown, ListMusic, Settings, X } from 'lucide-react';
+import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { useLocation, useNavigate } from 'react-router';
 import { PrefetchLink, PrefetchNavLink } from '@/components/PrefetchLink';
@@ -50,6 +50,12 @@ const PRIMARY: NavItem[] = [
   { to: '/new', label: 'New', Icon: NewIcon },
 ];
 
+const DESKTOP_PRIMARY: NavItem[] = [
+  { to: '/home', label: 'Home', Icon: HomeIcon },
+  { to: '/new', label: 'Explore', Icon: NewIcon },
+  { to: '/search', label: 'Search', Icon: SearchIcon },
+];
+
 const LIBRARY_ICONS: Record<Exclude<LibrarySection, 'playlists'>, NavItem['Icon']> = {
   recent: RecentlyAddedIcon,
   artists: ArtistsIcon,
@@ -61,7 +67,7 @@ const LIBRARY_ICONS: Record<Exclude<LibrarySection, 'playlists'>, NavItem['Icon'
 const LIBRARY: NavItem[] = [
   ...(Object.keys(LIBRARY_ICONS) as (keyof typeof LIBRARY_ICONS)[]).map((section) => ({
     to: `/library/${section}`,
-    label: LIBRARY_SECTIONS[section].title,
+    label: config.desktop && section === 'recent' ? 'History' : LIBRARY_SECTIONS[section].title,
     Icon: LIBRARY_ICONS[section],
   })),
   { to: '/downloads', label: 'Downloads', Icon: DownloadsNavIcon },
@@ -71,13 +77,13 @@ const DOWNLOADS_ONLY: NavItem[] = [{ to: '/downloads', label: 'Downloads', Icon:
 
 // A sidebar row; NavLink sets aria-current on the page's own row.
 const item =
-  'group flex h-9 items-center gap-2.5 mb-0.5 px-2.5 py-1 rounded-[11px] type-body-reduced text-primary transition-[background-color] duration-150 hover:bg-quinary aria-[current=page]:bg-[color-mix(in_srgb,var(--systemPrimary)_10%,transparent)]';
+  `group flex h-9 items-center gap-2.5 mb-0.5 px-2.5 py-1 rounded-[11px] type-body-reduced text-primary transition-[background-color] duration-150 hover:bg-quinary ${config.desktop ? 'aria-[current=page]:bg-[color-mix(in_srgb,var(--keyColor)_18%,transparent)]' : 'aria-[current=page]:bg-[color-mix(in_srgb,var(--systemPrimary)_10%,transparent)]'}`;
 // Apple's glyphs, drawn at 24px (their 24-unit box), which the user preferred to Apple's own 28px.
 const icon =
   'inline-grid size-6 flex-none place-items-center transition-colors duration-200 [color:var(--artist-icon,var(--systemPrimary))] group-aria-[current=page]:[color:var(--artist-icon,var(--keyColor))]';
 const navLabel = 'min-w-0 truncate';
 // "Library", "Playlists" (report §1: 12px/15px 600, secondary, padding 4px 8px).
-const sectionHeader = 'mt-4 px-2 py-1 type-callout-emphasized text-secondary';
+const sectionHeader = `mt-4 px-2 pb-1 type-callout-emphasized text-secondary ${config.desktop ? 'border-t border-quinary pt-3' : 'pt-1'}`;
 const list = 'flex flex-col';
 
 function SectionNavLink({
@@ -236,19 +242,62 @@ export function Sidebar() {
   const spotifySignedIn = useSpotifySignedIn();
   const close = () => setDrawerOpen(false);
   const inSettings = isSettingsPath(location.pathname);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const lastLocation = useRef(location.key);
+
+  // Also close on programmatic navigation and Back/Forward.
+  useEffect(() => {
+    if (lastLocation.current === location.key) return;
+    lastLocation.current = location.key;
+    setDrawerOpen(false);
+  }, [location.key, setDrawerOpen]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const opener = document.activeElement;
+    closeButton.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('[role="menu"], [role="dialog"], [role="alertdialog"]')) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setDrawerOpen(false);
+      } else if (event.key === 'Tab' && panel.current) {
+        const stops = [...panel.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]')]
+          .filter((element) => element.getClientRects().length > 0 && element.tabIndex >= 0);
+        const first = stops[0];
+        const last = stops.at(-1);
+        if (first && last && (!panel.current.contains(document.activeElement) ||
+          (event.shiftKey ? document.activeElement === first : document.activeElement === last))) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      if (opener instanceof HTMLElement && opener.isConnected &&
+        (document.activeElement === document.body || panel.current?.contains(document.activeElement))) opener.focus();
+    };
+  }, [drawerOpen, setDrawerOpen]);
 
   return (
     <>
-      {/* Below 484px the sidebar is a drawer opened from the top bar's menu button. */}
       <nav
-        className="glass-pill absolute inset-y-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col overflow-hidden rounded-none shadow-none! [contain:layout_style] after:shadow-[inset_-1px_0_0_var(--glassMaterialInnerStroke)]! max-sm:w-[min(280px,100vw)] max-sm:-translate-x-full max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:will-change-transform max-sm:data-[open=true]:translate-none"
+        id="nuta-sidebar"
+        ref={panel}
+        inert={config.desktop && !drawerOpen}
+        className={`glass-pill absolute bottom-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col overflow-hidden rounded-none shadow-none! [contain:layout_style] after:shadow-[inset_-1px_0_0_var(--glassMaterialInnerStroke)]! ${config.desktop ? 'top-11 [--glassMaterialBackground:var(--nuta-navigation-background)] max-sm:w-[min(280px,100vw)] -translate-x-full transition-transform duration-(--duration-panel) ease-panel motion-reduce:transition-none data-[open=true]:translate-none' : 'top-0 max-sm:invisible max-sm:w-[min(280px,100vw)] max-sm:-translate-x-full max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:data-[open=true]:visible max-sm:data-[open=true]:translate-none'}`}
         data-open={drawerOpen}
         aria-label="Main"
       >
-        {MAC_TRAFFIC_LIGHTS && (
+        {MAC_TRAFFIC_LIGHTS && !config.desktop && (
           <div className="relative z-1 h-10 flex-none" style={{ WebkitAppRegion: 'drag' } as CSSProperties} aria-hidden="true" />
         )}
-        <div className={`relative z-1 flex items-center px-4.5 ${MAC_TRAFFIC_LIGHTS ? 'h-12' : 'mt-1 h-15'}`}>
+        <div className={`relative z-1 flex shrink-0 items-center justify-between px-4.5 ${MAC_TRAFFIC_LIGHTS && !config.desktop ? 'h-12' : 'mt-1 h-15'}`}>
           <PrefetchLink
             to="/home"
             state={{ restoreScroll: true }}
@@ -266,9 +315,12 @@ export function Sidebar() {
             <LogoMark size={22} className="transition-colors duration-200 [color:var(--artist-icon,var(--systemPrimary))]" />
             <span className="type-[700_19px/24px] tracking-[-0.01em]">uta</span>
           </PrefetchLink>
+          <button ref={closeButton} type="button" className={`grid size-9 place-items-center rounded-nav text-secondary hover:bg-quinary hover:text-primary ${config.desktop ? '' : 'sm:hidden'}`} aria-label="Close menu" onClick={close}>
+            <X size={18} />
+          </button>
         </div>
         <div className="relative z-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-1 [mask-image:linear-gradient(180deg,transparent_0%,#000_10px,#000_calc(100%-12px),transparent_100%)] [scrollbar-width:none]">
-          <NavList items={PRIMARY} onNavigate={close} />
+          <NavList items={config.desktop ? DESKTOP_PRIMARY : PRIMARY} onNavigate={close} />
           {signedIn ? (
             <LibraryNav onNavigate={close} />
           ) : (
@@ -279,7 +331,7 @@ export function Sidebar() {
           )}
           {spotifySignedIn && <SpotifyNav onNavigate={close} />}
         </div>
-        <div className="relative z-1 flex flex-col gap-2 px-3 pt-2.5 pb-4">
+        <div className="relative z-1 flex shrink-0 flex-col gap-2 border-t border-quinary px-3 pt-2.5 pb-4">
           {!config.desktop && (
             <SectionNavLink to="/extension" className={item} onNavigate={close}>
               {/* Chrome's own toolbar glyph for extensions (Material "extension"). */}
@@ -295,7 +347,7 @@ export function Sidebar() {
             </SectionNavLink>
           )}
           {config.desktop && softwareUpdate?.available && (
-            <button type="button" className={`${item} w-full text-left`} onClick={openUpdateDialog}>
+            <button type="button" className={`${item} w-full text-left`} onClick={() => { close(); openUpdateDialog(); }}>
               <span className={icon}>
                 <CircleArrowDown size={18} />
               </span>
@@ -306,7 +358,7 @@ export function Sidebar() {
                     ? 'Downloading Update…'
                     : 'Software Update'}
               </span>
-              <span className="ml-auto rounded-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={`BitChord ${softwareUpdate.available.version} is available`}>
+              <span className="ml-auto rounded-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={`Nuta ${softwareUpdate.available.version} is available`}>
                 {softwareUpdate.available.version}
               </span>
             </button>
@@ -341,7 +393,7 @@ export function Sidebar() {
           </div>
         </div>
       </nav>
-      {drawerOpen && <div className="absolute inset-0 z-[calc(var(--z-web-chrome)-1)] hidden bg-scrim max-sm:block" onClick={close} aria-hidden="true" />}
+      {drawerOpen && <div data-nav-scrim className={`absolute inset-x-0 bottom-0 z-[calc(var(--z-web-chrome)-1)] bg-scrim ${config.desktop ? 'top-11' : 'top-0 hidden max-sm:block'}`} onClick={close} aria-hidden="true" />}
     </>
   );
 }

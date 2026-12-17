@@ -1,0 +1,85 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/config', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/config')>();
+  return { config: { ...original.config, desktop: true } };
+});
+vi.mock('@/data/music/queries', () => ({
+  useLibraryPlaylists: () => ({ data: [] }), useSignedIn: () => true, prefetchPageData: () => {},
+}));
+vi.mock('@/data/spotify/queries', () => ({ useSpotifyPlaylists: () => ({ data: [] }) }));
+vi.mock('@/extension/useExtensionUpdate', () => ({ useExtensionUpdate: () => ({ state: 'current' }) }));
+vi.mock('@/extension/useSpotifyAuth', () => ({ useSpotifySignedIn: () => false }));
+vi.mock('./AccountButton', () => ({ AccountButton: () => <button type="button">Account</button> }));
+
+import { useUi } from '@/state/ui';
+import { MobileTopBar } from './MobileTopBar';
+import { Sidebar } from './Sidebar';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+function Harness() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return <><MobileTopBar /><Sidebar /><main>{location.pathname}</main><button id="back" onClick={() => navigate(-1)}>Back</button></>;
+}
+
+let host: HTMLDivElement;
+let root: Root;
+const query = (selector: string) => host.querySelector<HTMLElement>(selector)!;
+const openButton = () => query('[aria-label="Open menu"]');
+const panel = () => query('#nuta-sidebar');
+const click = (selector: string) => act(() => query(selector).click());
+const open = () => { openButton().focus(); act(() => openButton().click()); };
+
+beforeEach(() => {
+  useUi.getState().setDrawerOpen(false);
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => root.render(<MemoryRouter initialEntries={['/search', '/home']} initialIndex={1}><Harness /></MemoryRouter>));
+});
+afterEach(() => { act(() => root.unmount()); host.remove(); });
+
+describe('desktop navigation drawer', () => {
+  it('starts closed, with no active drawer content; opens and gives focus to Close menu', () => {
+    expect(panel().inert).toBe(true);
+    expect(openButton().getAttribute('aria-expanded')).toBe('false');
+    open();
+    expect(panel().inert).toBe(false);
+    expect(openButton().getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(query('[aria-label="Close menu"]'));
+    expect([...panel().querySelectorAll('ul:first-of-type > li > a')].slice(0, 3).map((a) => a.textContent)).toEqual(['Home', 'Explore', 'Search']);
+    expect([...panel().querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['Library', 'Playlists']);
+    expect(query('[aria-label="Settings"]')).toBeTruthy();
+  });
+
+  it('closes via X, Escape, and the outside backdrop, returning focus', () => {
+    open();
+    click('[aria-label="Close menu"]');
+    expect(document.activeElement).toBe(openButton());
+    expect(panel().inert).toBe(true);
+    open();
+    act(() => query('[aria-label="Close menu"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
+    expect(panel().inert).toBe(true);
+    expect(document.activeElement).toBe(openButton());
+    open();
+    click('[data-nav-scrim]');
+    expect(panel().inert).toBe(true);
+  });
+
+  it('uses the same /new route for Explore and closes on navigation or Back', () => {
+    open();
+    click('#nuta-sidebar a[href="/new"]');
+    expect(query('main').textContent).toBe('/new');
+    expect(panel().inert).toBe(true);
+    open();
+    click('#back');
+    expect(query('main').textContent).toBe('/home');
+    expect(panel().inert).toBe(true);
+  });
+});
