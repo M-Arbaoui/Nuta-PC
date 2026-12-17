@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { YTMusic } from 'youtubei.js';
-import { firstBrowseArtwork, mapAlbum, mapArtist, mapCategories, mapHome, mapPlaylist, mapSearch, mapShelves, mapSuggestions, safeSections } from './mappers';
+import { firstBrowseArtwork, mapAlbum, mapArtist, mapCategories, mapHome, mapPlaylist, mapSearch, mapShelves, mapShelf, mapSuggestions, safeSections } from './mappers';
 import type { BrowsePage } from './types';
 
 // Real responses captured by scripts/capture-fixtures.mjs (prompt §0:
@@ -187,8 +187,9 @@ describe('unknown shelf types', () => {
     expect(() => mapHome(throwing())).not.toThrow();
   });
 
-  it('drops a section type it does not know and keeps the ones it does', () => {
-    const sections = safeSections({ sections: [{ type: 'MusicGridCarouselShelfView' }, { type: 'MusicShelf' }] });
-    expect(sections.map((node) => node.type)).toEqual(['MusicShelf']);
+  it('drops a section type it does not know', () => {
+    // A page that parses cleanly keeps every section; the mapper is what
+    // discards the ones it cannot draw.
+    expect(mapShelf({ type: 'MusicGridCarouselShelfView' })).toBeNull();
   });
 });
