@@ -282,14 +282,64 @@ export function mapShelf(node: unknown): Shelf | null {
   return null;
 }
 
+/**
+ * The section types the app knows how to draw, by name.
+ *
+ * Read by name rather than by class so a type this youtubei.js build doesn't
+ * ship costs nothing: Memo.getType matches on the node's own `type` string.
+ */
+const SECTION_TYPES = [
+  'MusicCarouselShelf',
+  'MusicShelf',
+  'MusicPlaylistShelf',
+  'MusicCardShelf',
+  'MusicTasteBuilderShelf',
+  'MusicDescriptionShelf',
+  'Grid',
+] as const;
+
+/**
+ * A parsed page's sections, without letting one unknown shelf take the page down.
+ *
+ * YouTube.js types `sections` as a fixed union and throws the moment YouTube
+ * ships a shelf kind it doesn't know yet: "Expected node of any type
+ * MusicCarouselShelf, MusicTasteBuilderShelf, got MusicGridCarouselShelfView"
+ * took the whole Home page with it. The page is still readable, so fall back to
+ * the response memo and collect the types above, skipping the rest. The thrown
+ * message names the unknown type, so it is logged once here to keep a record of
+ * what YouTube is shipping next.
+ */
+export function safeSections(page: unknown): AnyNode[] {
+  const p = page as
+    | { sections?: unknown; contents_memo?: { getType?: (...types: { type: string }[]) => readonly unknown[] } | null }
+    | undefined;
+  try {
+    const sections = p?.sections;
+    if (sections) return Array.from(sections as Iterable<AnyNode>);
+  } catch (error) {
+    console.warn('[Nuta] skipping a shelf type this build does not know:', String(error));
+  }
+  const memo = p?.contents_memo;
+  const out: AnyNode[] = [];
+  for (const type of SECTION_TYPES) {
+    try {
+      const nodes = memo?.getType?.({ type });
+      if (nodes) out.push(...(nodes as unknown as AnyNode[]));
+    } catch {
+      // A type this youtubei.js build doesn't have: nothing to collect.
+    }
+  }
+  return out;
+}
+
 export function mapShelves(sections: readonly unknown[] | undefined): Shelf[] {
   return (sections ?? []).map(mapShelf).filter((s): s is Shelf => !!s && !!s.title);
 }
 
 // ---- Pages ---------------------------------------------------------------------
 
-export function mapHome(feed: Pick<YTMusic.HomeFeed, 'sections'>): Shelf[] {
-  return mapShelves(feed.sections);
+export function mapHome(feed: unknown): Shelf[] {
+  return mapShelves(safeSections(feed));
 }
 
 /** The "Add to Library" toggle among a header's buttons: a ToggleButton whose endpoint likes a playlist. */
@@ -329,7 +379,7 @@ export function mapAlbum(id: string, album: Pick<YTMusic.Album, 'header' | 'cont
     ...headerInfo(album.header as YTNodes.MusicResponsiveHeader | undefined),
     tracks: album.contents.map(mapTrack).filter((t): t is Track => !!t),
     playlistId: listId,
-    more: mapShelves(album.sections),
+    more: mapShelves(safeSections(album)),
   };
 }
 
@@ -348,7 +398,7 @@ export function mapPlaylistTracks(items: readonly unknown[]): Track[] {
 
 export function mapArtist(id: string, artist: Pick<YTMusic.Artist, 'header' | 'sections'>): ArtistPage {
   const header = artist.header as (YTNodes.MusicImmersiveHeader | YTNodes.MusicVisualHeader) | undefined;
-  const sections = artist.sections as unknown as AnyNode[];
+  const sections = safeSections(artist);
   const topShelf = sections.find((s) => s.type === 'MusicShelf') as YTNodes.MusicShelf | undefined;
   const subscribe = (header as YTNodes.MusicImmersiveHeader | undefined)?.subscription_button as
     | { subscriber_count?: TextLike; short_subscriber_count?: TextLike }
@@ -517,7 +567,7 @@ export function firstBrowseArtwork(page: BrowsePage): { thumbnail: string; wide:
 
 /** A See All, mood or genre page: shelves, or a single grid, or a track list. */
 export function mapBrowse(page: { header?: unknown; sections?: readonly unknown[] }, fallbackTitle: string): BrowsePage {
-  const sections = (page.sections ?? []) as AnyNode[];
+  const sections = safeSections(page);
   const grid: MusicItem[] = [];
   const tracks: Track[] = [];
   for (const section of sections) {

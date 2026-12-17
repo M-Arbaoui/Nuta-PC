@@ -159,3 +159,33 @@ describe('categories', () => {
     expect(firstBrowseArtwork({ title: '', shelves: [], grid: [], tracks: [] })).toBeNull();
   });
 });
+
+describe('unknown shelf types', () => {
+  // YouTube.js types `sections` as a fixed union and throws when YouTube ships a
+  // shelf kind it has no node for, which took the whole Home page down with
+  // "Expected node of any type MusicCarouselShelf, MusicTasteBuilderShelf, got
+  // MusicGridCarouselShelfView". The page has to survive that.
+  const throwing = () => ({
+    get sections(): unknown {
+      throw new Error(
+        'Expected node of any type MusicCarouselShelf, MusicTasteBuilderShelf, got MusicGridCarouselShelfView',
+      );
+    },
+    contents_memo: {
+      getType: ({ type }: { type: string }) =>
+        type === 'MusicShelf'
+          ? [{ type: 'MusicShelf', title: { runs: [{ text: 'Keep me' }] }, contents: [] }]
+          : [],
+    },
+  });
+
+  it('maps what it can instead of throwing the page away', () => {
+    const shelves = mapHome(throwing());
+    expect(shelves.map((shelf) => shelf.title)).toEqual(['Keep me']);
+  });
+
+  it('drops an unknown section from a browse page the same way', () => {
+    const page = mapShelves([{ type: 'MusicGridCarouselShelfView' }, { type: 'MusicShelf', title: { runs: [{ text: 'Still here' }] }, contents: [] }]);
+    expect(page.map((shelf) => shelf.title)).toEqual(['Still here']);
+  });
+});

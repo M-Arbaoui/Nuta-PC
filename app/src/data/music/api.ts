@@ -14,6 +14,7 @@ import {
   mapPlaylistTracks,
   mapSearch,
   mapShelves,
+  safeSections,
   mapSuggestions,
 } from './mappers';
 import type {
@@ -69,7 +70,7 @@ export async function fetchHome(): Promise<Paged<Shelf[]>> {
 /** The New page: YouTube Music's Explore, minus its podcast and mood carousels (mappers drop those). */
 export async function fetchExplore(): Promise<Shelf[]> {
   const yt = await getMusicClient();
-  return mapShelves((await yt.music.getExplore()).sections);
+  return mapShelves(safeSections(await yt.music.getExplore()));
 }
 
 /** Moods & genres, read raw because YouTube.js drops the tiles' colours. */
