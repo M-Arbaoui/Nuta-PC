@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { PageHeader } from '@/components/PageHeader';
+import { HomeHero } from '@/components/music/HomeHero';
 import { Shelves, TrackShelf } from '@/components/music/ShelfView';
+import { toTrack } from '@/components/music/play';
 import { LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
 import { useHome, useLibrary, useYouTubeReady } from '@/data/music/queries';
 import type { Track } from '@/data/music/types';
@@ -68,9 +70,21 @@ export default function HomePage() {
   const shelves = home.data.pages
     .flatMap((page) => page.data)
     .filter((shelf) => !(recent.length > 0 && shelf.title.trim().toLowerCase() === RECENT_TITLE.toLowerCase()));
+  // The hero resumes the newest history entry; with no history yet it offers the
+  // first thing the feed does, which is the only honest "start here" there is.
+  const resuming = recent[0];
+  const firstInFeed = shelves.flatMap((shelf) => shelf.items)[0];
+  const hero = resuming ?? firstInFeed;
   return (
     <>
       <PageHeader title="Home" />
+      {hero && (
+        <HomeHero
+          track={toTrack(hero)}
+          eyebrow={resuming ? 'Pick up where you left off' : 'Start here'}
+          subtitle={'subtitle' in hero ? hero.subtitle : null}
+        />
+      )}
       {recent.length > 0 && <TrackShelf title={RECENT_TITLE} to="/library/recent" tracks={recent} source={RECENT_SOURCE} />}
       <Shelves shelves={shelves} />
       <div ref={sentinel} />
