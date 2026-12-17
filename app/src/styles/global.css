@@ -690,7 +690,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.06em;
 }
 .nuta-wordmark-mark,
 .nuta-wordmark-runner {
@@ -710,19 +710,22 @@
   animation: nuta-n-handover 18s steps(1, end) infinite;
 }
 @keyframes nuta-n-handover {
-  0%, 96%, 100% { opacity: 1; }
-  4.5% { opacity: 0; }
+  0%, 4% { opacity: 1; }
+  4.5%, 94% { opacity: 0; }
+  95%, 100% { opacity: 1; }
 }
 @keyframes nuta-n-orbit {
   0%, 4% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
   6% { opacity: 1; }
-  18% { transform: translate(30px, -12px) rotate(90deg); }
-  34% { transform: translate(48px, 3px) rotate(180deg); }
-  50% { transform: translate(30px, 18px) rotate(270deg); }
-  66% { transform: translate(0, 24px) rotate(360deg); }
-  82% { transform: translate(-16px, 6px) rotate(450deg); }
-  94% { transform: translate(0, 0) rotate(540deg); opacity: 1; }
-  96%, 100% { transform: translate(0, 0) rotate(540deg); opacity: 0; }
+  14% { transform: translate(14px, -5px) rotate(-5deg); }
+  26% { transform: translate(34px, -7px) rotate(-2deg); }
+  38% { transform: translate(54px, -4px) rotate(4deg); }
+  50% { transform: translate(62px, 3px) rotate(6deg); }
+  62% { transform: translate(50px, 8px) rotate(2deg); }
+  74% { transform: translate(30px, 8px) rotate(-2deg); }
+  86% { transform: translate(10px, 4px) rotate(-4deg); }
+  94% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  96%, 100% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
 }
 /* Off-screen or unfocused: hold the lap where it is. */
 body[data-logo-paused='true'] .nuta-wordmark-runner,
