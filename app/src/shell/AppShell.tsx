@@ -15,11 +15,11 @@ import { startConfigSync } from '@/desktopConfigSync';
 import { useDesktopPlaybackSync } from '@/desktopPlaybackSync';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 import { Banner, bannerButtonClass } from './Banner';
+import { DesktopTopBar } from './DesktopTopBar';
 import { MobileTopBar } from './MobileTopBar';
 import { PlayerBar } from './PlayerBar';
 import { SidePanel } from './SidePanel';
 import { Sidebar } from './Sidebar';
-import { WindowControls } from './WindowControls';
 import { AudioPipelineDialog } from './AudioPipelineDialog';
 import { AutomixOverviewDialog } from './AutomixOverviewDialog';
 import { SongInfoDialog } from './SongInfoDialog';
@@ -155,14 +155,6 @@ export function AppShell() {
 
   return (
     <div className="grid h-full grid-rows-[minmax(0,1fr)_auto]">
-      {/* Frameless window drag region for the desktop app. */}
-      {config.desktop && (
-        <div
-          className="fixed inset-x-0 top-0 z-(--z-web-chrome) h-8"
-          style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-        />
-      )}
-      <WindowControls />
       <div ref={canvasRef} className="relative min-h-0 overflow-hidden">
         <div
           ref={depthRef}
@@ -175,11 +167,11 @@ export function AppShell() {
           }}
         >
           {!config.desktop && <Sidebar />}
-          <MobileTopBar />
+          {config.desktop ? <DesktopTopBar /> : <MobileTopBar />}
           <main
             ref={scrollRef}
             id="scrollable-page"
-            className={`absolute inset-x-0 bottom-0 overflow-x-hidden overflow-y-auto overscroll-contain will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in ${config.desktop ? `top-[calc(2.75rem+3rem)] transition-[padding-left] duration-(--duration-panel) ease-panel motion-reduce:transition-none ${drawerOpen ? 'pl-(--web-navigation-width)' : ''}` : 'top-0 sm:pl-(--web-navigation-width) max-sm:pt-(--mobile-top-bar-height)'}`}
+            className={`absolute inset-x-0 bottom-0 overflow-x-hidden overflow-y-auto overscroll-contain will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in ${config.desktop ? `top-(--desktop-top-bar-height) transition-[padding-left] duration-(--duration-panel) ease-panel motion-reduce:transition-none ${drawerOpen ? 'pl-(--web-navigation-width)' : ''}` : 'top-0 sm:pl-(--web-navigation-width) max-sm:pt-(--mobile-top-bar-height)'}`}
           >
             <div ref={contentRef} className="min-h-full pb-[calc(var(--player-pill-height)+var(--player-bottom-offset)+40px)]">
               <Outlet />

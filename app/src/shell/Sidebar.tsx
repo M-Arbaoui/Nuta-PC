@@ -301,15 +301,15 @@ export function Sidebar() {
         id="nuta-sidebar"
         ref={panel}
         inert={config.desktop && !drawerOpen}
-        className={`glass-pill absolute bottom-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col overflow-hidden rounded-none shadow-none! [contain:layout_style] after:shadow-[inset_-1px_0_0_var(--glassMaterialInnerStroke)]! ${config.desktop ? 'top-9 [--glassMaterialBackground:var(--nuta-navigation-background)] max-sm:w-[min(280px,100vw)] -translate-x-full transition-transform duration-(--duration-panel) ease-panel motion-reduce:transition-none data-[open=true]:translate-none' : 'top-0 max-sm:invisible max-sm:w-[min(280px,100vw)] max-sm:-translate-x-full max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:data-[open=true]:visible max-sm:data-[open=true]:translate-none'}`}
+        className={`glass-pill absolute bottom-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col overflow-hidden rounded-none shadow-none! [contain:layout_style] after:shadow-[inset_-1px_0_0_var(--glassMaterialInnerStroke)]! ${config.desktop ? 'top-(--desktop-top-bar-height) [--glassMaterialBackground:var(--nuta-navigation-background)] max-sm:w-[min(280px,100vw)] -translate-x-full transition-transform duration-(--duration-panel) ease-panel motion-reduce:transition-none data-[open=true]:translate-none' : 'top-0 max-sm:invisible max-sm:w-[min(280px,100vw)] max-sm:-translate-x-full max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:data-[open=true]:visible max-sm:data-[open=true]:translate-none'}`}
         data-open={drawerOpen}
         aria-label="Main"
       >
         {MAC_TRAFFIC_LIGHTS && !config.desktop && (
           <div className="relative z-1 h-10 flex-none" style={{ WebkitAppRegion: 'drag' } as CSSProperties} aria-hidden="true" />
         )}
-        <div className={`relative z-1 flex shrink-0 items-center justify-between px-4.5 ${config.desktop ? 'h-13' : MAC_TRAFFIC_LIGHTS ? 'h-12' : 'mt-1 h-15'}`}>
-          <PrefetchLink
+        <div className={`relative z-1 flex shrink-0 items-center px-4.5 ${config.desktop ? 'h-10 justify-end' : `justify-between ${MAC_TRAFFIC_LIGHTS ? 'h-12' : 'mt-1 h-15'}`}`}>
+          {!config.desktop && <PrefetchLink
             to="/home"
             state={{ restoreScroll: true }}
             className="inline-flex items-center gap-2 rounded-[6px]"
@@ -325,7 +325,7 @@ export function Sidebar() {
             {/* White on dark, as Apple's own wordmark; the N takes a slow lap
                 around it every eighteen seconds. */}
             <LogoWordmark size={22} />
-          </PrefetchLink>
+          </PrefetchLink>}
           <button ref={closeButton} type="button" className={`grid size-9 place-items-center rounded-nav text-secondary hover:bg-quinary hover:text-primary ${config.desktop ? '' : 'sm:hidden'}`} aria-label="Close menu" onClick={() => setDrawerOpen(false)}>
             <X size={18} />
           </button>

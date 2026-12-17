@@ -15,6 +15,7 @@ import { installEngine, type RequestContext } from './dnr';
 import { releaseMemoryWhileHidden } from './memory';
 import { attachTrayWindow, closeToTray, flushDesktopSettings, onSessionEnd, resolveTrayRpc, settingsNow, setUpTray, updateTrayPlayback } from './tray';
 import { setUpThumbar, type ThumbarController } from './thumbar';
+import { adoptDataFolder } from './identity';
 import { ensureAppFolders } from './appPaths';
 import { deleteDownload, downloadExists, findAnimatedArt, handleLocalAudioRequest, handleLocalThumbRequest, listDownloads, readDownloadCover, readLyrics, revealDownload, saveAnimatedArt, saveDownload, saveLyrics } from './downloads';
 import { configFlush, configGet, configSet } from './configStore';
@@ -52,6 +53,19 @@ const DEV = process.argv.includes('--dev');
 const PAGE_ORIGIN = DEV ? DEV_ORIGIN : APP_ORIGIN;
 
 const RENDERER_DIR = join(__dirname, '..', 'renderer');
+
+// The app's data folder is named after the app, and the app is Nuta now: what
+// he set up under the old package id moves over once, before anything opens it.
+if (!DEV) {
+  const adopted = adoptDataFolder(app.getPath('appData'), app.getName());
+  if (adopted === 'moved' || adopted === 'copied') console.info(`Nuta: brought the app's data folder over (${adopted})`);
+}
+
+// Windows groups a window, its pinned shortcut, its notifications and its
+// taskbar entry by this id, and the installer writes the same one (the appId in
+// electron-builder.yml), so a pinned shortcut and the running window are one app
+// instead of two.
+if (process.platform === 'win32') app.setAppUserModelId('app.nuta.desktop');
 
 const COVER_SCHEME = 'bitchord-cover';
 const LOCAL_SCHEME = 'bitchord-local';

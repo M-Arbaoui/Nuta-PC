@@ -12,7 +12,7 @@ import { useCurrentPageTint } from '@/lib/usePageTint';
  * traffic-light controls in titleBarStyle: 'hidden'), nothing
  * renders.
  */
-export function WindowControls() {
+export function WindowControls({ inline = false }: { inline?: boolean } = {}) {
   const pageTint = useCurrentPageTint();
   if (!desktop?.windowControls) return null;
   // macOS uses its native traffic lights even with titleBarStyle:'hidden'.
@@ -25,7 +25,7 @@ export function WindowControls() {
 
   return (
     <div
-      className="fixed top-0 right-0 z-(--z-web-chrome) flex"
+      className={inline ? 'flex h-full items-center' : 'fixed top-0 right-0 z-(--z-web-chrome) flex'}
       data-tint={pageTint ? (pageTint.dark ? 'dark' : 'light') : undefined}
       style={
         {

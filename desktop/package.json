@@ -1,5 +1,6 @@
 {
   "name": "@bitchord/desktop",
+  "productName": "Nuta",
   "private": true,
   "version": "1.11.2",
   "description": "Nuta for Windows, macOS and Linux",
