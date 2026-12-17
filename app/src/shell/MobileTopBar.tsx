@@ -2,7 +2,7 @@ import { Menu } from 'lucide-react';
 import { useLocation } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { config } from '@/config';
-import { LogoMark } from '@/components/icons/LogoMark';
+import { LogoWordmark } from './LogoWordmark';
 import { useUi } from '@/state/ui';
 import { scrollPageToTop } from './navigationMemory';
 
@@ -29,8 +29,7 @@ export function MobileTopBar() {
           }
         }}
       >
-        <LogoMark size={20} className="transition-colors duration-200 [color:var(--artist-icon,var(--systemPrimary))]" />
-        <span>uta</span>
+        <LogoWordmark size={20} />
       </PrefetchLink>
       <span className="w-11" />
     </header>

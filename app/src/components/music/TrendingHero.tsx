@@ -99,6 +99,9 @@ export function TrendingHero({ shelves }: { shelves: Shelf[] }) {
                 <Play aria-hidden="true" className="size-4" fill="currentColor" strokeWidth={0} />
                 Play
               </button>
+              {/* Dots and both arrows wrap as one unit, so the forward arrow never
+                  drops alone onto its own line at narrow widths. */}
+              <div className="flex items-center gap-2">
               <div className="flex items-center gap-1.5" role="tablist" aria-label="Trending slides">
                 {set.items.map((track, i) => (
                   <button
@@ -128,6 +131,7 @@ export function TrendingHero({ shelves }: { shelves: Shelf[] }) {
               >
                 <ChevronRight size={16} />
               </button>
+              </div>
               <PrefetchLink to="/library" className="type-callout text-secondary hover:text-primary">
                 or browse your library
               </PrefetchLink>
