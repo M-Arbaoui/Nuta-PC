@@ -46,7 +46,7 @@ afterEach(() => {
 describe('the desktop top bar', () => {
   it('is the top of the window: menu, wordmark, search and the window buttons, all in one bar', () => {
     const header = bar();
-    expect(header.querySelector('[aria-label="Close menu"]')).toBeTruthy();
+    expect(header.querySelector('[aria-label="Collapse library"]')).toBeTruthy();
     expect(header.querySelector('[aria-label="Nuta, Home"]')).toBeTruthy();
     expect(header.querySelector('[aria-label="Search"]')).toBeTruthy();
     for (const label of ['Minimize', 'Maximize', 'Close']) {
@@ -61,10 +61,10 @@ describe('the desktop top bar', () => {
     expect(bar().querySelector('[aria-label="Nuta, Home"]')).toBeTruthy();
   });
 
-  it('toggles the sidebar from the menu button and says which way it will go', () => {
-    expect(query('[aria-label="Close menu"]').getAttribute('aria-expanded')).toBe('true');
-    act(() => query('[aria-label="Close menu"]').click());
+  it('collapses and expands the rail from the menu button and says which way it will go', () => {
+    expect(query('[aria-label="Collapse library"]').getAttribute('aria-expanded')).toBe('true');
+    act(() => query('[aria-label="Collapse library"]').click());
     expect(useUi.getState().drawerOpen).toBe(false);
-    expect(query('[aria-label="Open menu"]').getAttribute('aria-expanded')).toBe('false');
+    expect(query('[aria-label="Expand library"]').getAttribute('aria-expanded')).toBe('false');
   });
 });

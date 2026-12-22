@@ -46,29 +46,30 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
 describe('desktop navigation drawer', () => {
-  it('starts closed, with no active drawer content; opens and gives focus to Close menu', () => {
+  it('starts collapsed, with no active rail content; expands from the menu button', () => {
     expect(panel().inert).toBe(true);
     expect(openButton().getAttribute('aria-expanded')).toBe('false');
     open();
     expect(panel().inert).toBe(false);
     expect(openButton().getAttribute('aria-expanded')).toBe('true');
-    expect(document.activeElement).toBe(query('[aria-label="Close menu"]'));
+    // The rail is permanent on the desktop: its own X is gone, and the title
+    // bar's menu button is the one control that collapses and expands it.
+    expect(panel().querySelector('[aria-label="Close menu"]')).toBeNull();
     expect([...panel().querySelectorAll('ul:first-of-type > li > a')].slice(0, 3).map((a) => a.textContent)).toEqual(['Home', 'Explore', 'Search']);
     expect([...panel().querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['Library', 'Playlists']);
     expect(query('[aria-label="Settings"]')).toBeTruthy();
   });
 
-  it('closes via X and Escape, returning focus', () => {
+  it('collapses via Escape, returning focus', () => {
     open();
-    click('[aria-label="Close menu"]');
+    act(() => panel().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
+    expect(panel().inert).toBe(true);
     expect(document.activeElement).toBe(openButton());
-    expect(panel().inert).toBe(true);
     open();
-    act(() => query('[aria-label="Close menu"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
-    expect(panel().inert).toBe(true);
+    expect(panel().inert).toBe(false);
     expect(document.activeElement).toBe(openButton());
     // No backdrop on the desktop: the sidebar is docked, the page beside it is
-    // not dimmed, and closing is the X or Escape.
+    // not dimmed, and collapsing is Escape or the title bar's menu button.
     expect(host.querySelector('[data-nav-scrim]')).toBeNull();
   });
 
