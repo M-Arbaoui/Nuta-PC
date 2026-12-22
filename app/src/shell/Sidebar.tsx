@@ -164,14 +164,9 @@ function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
           return (
             <li key={playlist.id}>
               <SectionNavLink to={hrefFor(playlist) ?? '/library/playlists'} className={item} onNavigate={onNavigate}>
-                <span className={icon}>
+                <span className={playlist.thumbnail ? 'size-6 flex-none overflow-hidden rounded-[var(--radius-artwork-small)]' : icon}>
                   {playlist.thumbnail ? (
-                    <Artwork
-                      src={playlist.thumbnail}
-                      displayWidth={48}
-                      radius="var(--radius-artwork-small)"
-                      className="size-6"
-                    />
+                    <Artwork src={playlist.thumbnail} displayWidth={48} radius="var(--radius-artwork-small)" />
                   ) : (
                     <ListMusic size={17} strokeWidth={1.8} />
                   )}

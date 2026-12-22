@@ -10,6 +10,7 @@ import {
   mapBrowse,
   mapCategories,
   mapHome,
+  mapHomeResponse,
   mapPlaylist,
   mapPlaylistTracks,
   mapSearch,
@@ -30,6 +31,7 @@ import type {
   Suggestions,
   Track,
 } from './types';
+import { statedMusicVideoTypes, statedVideo } from './videoType';
 
 // The browse pages' requests, through YouTube.js's music namespace (prompt
 // §5.1). Each returns a view model; continuations are passed back as opaque
@@ -55,10 +57,15 @@ async function orEnd<T>(nextPage: () => Promise<Paged<T>>, empty: T): Promise<Pa
   }
 }
 
-function homePage(feed: YTMusic.HomeFeed): Paged<Shelf[]> {
+async function homeBrowse(
+  yt: Awaited<ReturnType<typeof getMusicClient>>,
+  args: { browseId: 'FEmusic_home' } | { continuation: string },
+): Promise<Paged<Shelf[]>> {
+  const response = await yt.actions.execute('/browse', { ...args, client: 'YTMUSIC', parse: true });
+  const { shelves, continuation } = mapHomeResponse(response);
   return {
-    data: mapHome(feed),
-    next: feed.has_continuation ? () => orEnd(async () => homePage(await feed.getContinuation()), []) : null,
+    data: shelves,
+    next: continuation ? () => orEnd(() => homeBrowse(yt, { continuation }), []) : null,
   };
 }
 
@@ -114,7 +121,7 @@ function rawHomePage(page: unknown): Paged<Shelf[]> {
 export async function fetchHome(): Promise<Paged<Shelf[]>> {
   const yt = await getMusicClient();
   try {
-    return homePage(await yt.music.getHomeFeed());
+    return await homeBrowse(yt, { browseId: 'FEmusic_home' });
   } catch (error) {
     if (!UNNAMEABLE_SHELF.test(String(error))) throw error;
     console.warn('[Nuta] Home fell back to the raw response:', String(error));
@@ -403,9 +410,10 @@ export async function createPlaylist(title: string, videoIds: string[], descript
  * seeded on a video id is all videos; one seeded on a song is mostly songs.)
  */
 function isMusicVideo(item: YTNodes.PlaylistPanelVideo): boolean {
-  const type = (item.endpoint?.payload as { watchEndpointMusicSupportedConfigs?: { watchEndpointMusicConfig?: { musicVideoType?: string } } } | undefined)
-    ?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType;
-  return type !== undefined ? type !== 'MUSIC_VIDEO_TYPE_ATV' : !item.album;
+  const types = statedMusicVideoTypes(item);
+  // OMV/UGC/ATV say outright; any other stated type (PODCAST_EPISODE, OFFICIAL_SOURCE_MUSIC,
+  // ones still to come) is not the catalogue song, so it counts as a video, as it always did.
+  return statedVideo(types) ?? (types.length ? true : !item.album);
 }
 
 /** A station, and which cut it was seeded on: a music video's station is built from music videos. */
@@ -453,6 +461,7 @@ function panelCandidate(raw: Raw, wantVideo = false): Candidate | null {
   const item = panelVideos.find((c) => isMusicVideo(c) === wantVideo) ?? panelVideos[0];
   if (!item?.video_id) return null;
   const thumbs = [...(item.thumbnail ?? [])].sort((a, b) => b.width - a.width);
+  const video = isMusicVideo(item);
   return {
     track: {
       videoId: item.video_id,
@@ -464,8 +473,9 @@ function panelCandidate(raw: Raw, wantVideo = false): Candidate | null {
       thumbnail: thumbs[0]?.url ?? null,
       index: null,
       plays: null,
+      video,
     },
-    isVideo: isMusicVideo(item),
+    isVideo: video,
   };
 }
 
