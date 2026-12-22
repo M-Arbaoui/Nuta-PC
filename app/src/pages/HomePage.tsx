@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { PageHeader } from '@/components/PageHeader';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Greeting } from '@/components/Greeting';
+import { Artwork } from '@/components/music/Artwork';
+import { TrackLockup } from '@/components/music/Lockups';
+import { playList } from '@/components/music/play';
+import { Shelves, ShelfView, trackItem } from '@/components/music/ShelfView';
 import { TrendingHero } from '@/components/music/TrendingHero';
-import { Shelves, TrackShelf } from '@/components/music/ShelfView';
 import { LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
+import { PrefetchLink } from '@/components/PrefetchLink';
 import { useHome, useLibrary, useYouTubeReady } from '@/data/music/queries';
-import type { Track } from '@/data/music/types';
+import type { Shelf, Track } from '@/data/music/types';
 import { HomeSkeleton } from '@/skeletons/PageSkeletons';
 import { ShelfSkeleton } from '@/skeletons/ShelfSkeleton';
 
@@ -24,17 +28,107 @@ function useRecentlyPlayed(): Track[] {
   return first.filter((t) => !seen.has(t.videoId) && seen.add(t.videoId)).slice(0, RECENT_LIMIT);
 }
 
-/** YouTube Music's home feed, as Apple's Home: shelf after shelf, more as you scroll. */
+const FILTERS = ['All', 'Music', 'Artists', 'Playlists'] as const;
+type Filter = (typeof FILTERS)[number];
+
+const hasKind = (shelf: Shelf, kinds: string[]) => shelf.items.some((i) => kinds.includes(i.kind));
+
+/** What each chip keeps: visual filter over the feed's own shelves. */
+function matchesFilter(shelf: Shelf, filter: Filter): boolean {
+  if (filter === 'All') return true;
+  if (filter === 'Artists') return shelf.layout === 'circle' || hasKind(shelf, ['artist']);
+  if (filter === 'Playlists') return hasKind(shelf, ['playlist', 'album', 'spotify-playlist']);
+  return shelf.layout !== 'circle' && hasKind(shelf, ['song', 'video']);
+}
+
+function Chips({ value, onChange }: { value: Filter; onChange: (f: Filter) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2 px-(--body-gutter)" role="tablist" aria-label="Filter home">
+      {FILTERS.map((f) => (
+        <button
+          key={f}
+          role="tab"
+          aria-selected={value === f}
+          onClick={() => onChange(f)}
+          className={`rounded-pill px-4 py-2 type-callout-emphasized transition-colors ${
+            value === f ? 'bg-key-bg text-white' : 'bg-quinary text-primary hover:bg-quaternary'
+          }`}
+        >
+          {f}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const JUMP_LIMIT = 8;
+
+/** Compact tiles for the last songs played, Spotify-style; any tile plays the history from there. */
+function JumpBackIn({ tracks }: { tracks: Track[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      {tracks.slice(0, JUMP_LIMIT).map((track, i) => (
+        <button
+          key={track.videoId}
+          className="group/tile flex h-14 min-w-0 items-center gap-3 overflow-hidden rounded-[10px] bg-quinary pr-3 text-left transition-colors hover:bg-quaternary"
+          onClick={() => playList(tracks, i, { source: RECENT_SOURCE })}
+          aria-label={`Play ${track.title}`}
+        >
+          <div className="w-14 flex-none">
+            <Artwork src={track.thumbnail} displayWidth={56} radius="0px" />
+          </div>
+          <span className="min-w-0 flex-1 truncate type-body-emphasized">{track.title}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+interface TimePick {
+  /** Hour of the day this pick starts and ends, [from, to). */
+  from: number;
+  to: number;
+  /** Shelf titles (lowercased) that suit this part of the day. */
+  words: string[];
+  note: string;
+}
+
+/**
+ * Mix by the time of day, tied to the greeting: the home feed's own shelf
+ * that fits the moment (calmer in the morning, chill at night), pinned right
+ * under the banner instead of down the page. Nothing is invented; when no
+ * shelf fits, nothing is pinned.
+ */
+const TIME_PICKS: TimePick[] = [
+  { from: 5, to: 12, words: ['energy', 'wake', 'morning', 'upbeat', 'workout'], note: 'Picked for your morning' },
+  { from: 12, to: 18, words: ['discover', 'chart', 'new music', 'top hits', 'release'], note: 'Picked for your afternoon' },
+  { from: 18, to: 24, words: ['chill', 'relax', 'evening', 'unwind', 'mellow', 'acoustic'], note: 'Picked for your evening' },
+  { from: 0, to: 5, words: ['night', 'sleep', 'calm', 'lofi', 'lo-fi', 'chill'], note: 'Picked for late night' },
+];
+
+function timePick(shelves: Shelf[], now: Date): { shelf: Shelf; note: string } | null {
+  const pick = TIME_PICKS.find((p) => now.getHours() >= p.from && now.getHours() < p.to);
+  if (!pick) return null;
+  const shelf = shelves.find((s) => pick.words.some((w) => s.title.toLowerCase().includes(w)));
+  return shelf ? { shelf, note: pick.note } : null;
+}
+
+/**
+ * YouTube Music's home feed, in the site's A+B layout: the full-bleed trending
+ * band owns the top of the page, the greeting shares its line with the filters,
+ * and Jump back in sits beside Recently played before the rest of the feed.
+ */
 export default function HomePage() {
   const { missing } = useYouTubeReady();
   const home = useHome();
   const recent = useRecentlyPlayed();
+  const [filter, setFilter] = useState<Filter>('All');
   const sentinel = useRef<HTMLDivElement>(null);
 
   // YouTube's feed can carry its own, older Recently Played; the history wins, as on the phone.
   // Memoised because a new array per render would re-shuffle the hero mid-view.
   const pages = home.data?.pages;
-  const shelves = useMemo(() => {
+  const feed = useMemo(() => {
     const all = pages?.flatMap((page) => page.data) ?? [];
     return all.filter(
       (shelf) => !(recent.length > 0 && shelf.title.trim().toLowerCase() === RECENT_TITLE.toLowerCase()),
@@ -59,7 +153,7 @@ export default function HomePage() {
   if (missing) {
     return (
       <>
-        <PageHeader title="Home" />
+        <Greeting />
         <NeedsExtension />
       </>
     );
@@ -68,22 +162,76 @@ export default function HomePage() {
   if (home.isError && !home.data) {
     return (
       <>
-        <PageHeader title="Home" />
+        <Greeting />
         <LoadError error={home.error} onRetry={() => void home.refetch()} />
       </>
     );
   }
   if (!home.data) return <HomeSkeleton />;
 
-  // YouTube's feed can carry its own, older Recently Played; the history wins, as on the phone.
+  const asCovers = (shelf: Shelf): Shelf => (shelf.layout === 'tracks' ? { ...shelf, layout: 'square' } : shelf);
+  const visible = feed.filter((shelf) => matchesFilter(shelf, filter)).map(asCovers);
+  const pick = filter === 'All' || filter === 'Music' ? timePick(visible, new Date()) : null;
+  const rest = pick ? visible.filter((shelf) => shelf !== pick.shelf) : visible;
+  // Spotify-like order: song mixes, made for you, popular artists, then everything else.
+  const find = (re: RegExp, from: Shelf[]) => from.find((shelf) => re.test(shelf.title.toLowerCase()));
+  const mixes = find(/mix/, rest);
+  const made = find(/made for|for you|recommended|your daily|picked/, rest.filter((s) => s !== mixes));
+  const artists = rest.find((shelf) => shelf.layout === 'circle');
+  const lead = [mixes, made, artists].filter((s): s is Shelf => !!s);
+  const others = rest.filter((shelf) => !lead.includes(shelf));
+  const showAll = filter === 'All';
+  const showMusic = showAll || filter === 'Music';
 
   return (
     <>
-      <PageHeader title="Home" />
-      <TrendingHero shelves={shelves} />
-      {recent.length > 0 && <TrackShelf title={RECENT_TITLE} to="/library/recent" tracks={recent} source={RECENT_SOURCE} />}
-      <Shelves shelves={shelves} />
-      <div ref={sentinel} />
+      <TrendingHero shelves={feed} />
+
+      <div className="mx-auto w-full max-w-[1180px]">
+        <div className="flex flex-wrap items-start justify-between gap-x-8">
+          <Greeting />
+          <div className="mt-9 shrink-0">
+            <Chips value={filter} onChange={setFilter} />
+          </div>
+        </div>
+
+        {showMusic && recent.length > 0 && (
+          <div className="mt-9 grid grid-cols-1 gap-x-10 gap-y-10 px-(--body-gutter) lg:grid-cols-[minmax(0,1fr)_360px]">
+            <section aria-label="Jump back in">
+              <h2 className="mb-3 type-title-2-emphasized">Jump back in</h2>
+              <JumpBackIn tracks={recent} />
+            </section>
+            <section aria-label="Recently played">
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h2 className="type-title-2-emphasized">Recently played</h2>
+                <PrefetchLink to="/library/recent" className="type-callout text-secondary hover:text-primary">
+                  View all
+                </PrefetchLink>
+              </div>
+              <ul className="flex flex-col">
+                {recent.slice(0, 8).map((track, i) => (
+                  <li key={track.videoId}>
+                    <TrackLockup item={trackItem(track)} onPlay={() => playList(recent, i, { source: RECENT_SOURCE })} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        )}
+
+        <h2 className="mx-(--body-gutter) pt-12 type-title-2-emphasized">Discover</h2>
+        {pick && (
+          <div>
+            <p className="mx-(--body-gutter) pt-8 type-callout text-secondary">{pick.note}</p>
+            <div className="[&>section]:pt-1.5">
+              <ShelfView shelf={pick.shelf} />
+            </div>
+          </div>
+        )}
+        <Shelves shelves={lead} />
+        <Shelves shelves={others} />
+        <div ref={sentinel} />
+      </div>
       {home.isFetchingNextPage && <ShelfSkeleton kind="square" />}
       {home.isFetchNextPageError && <LoadMoreError onRetry={() => void home.fetchNextPage()} />}
     </>

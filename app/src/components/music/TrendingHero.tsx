@@ -21,6 +21,9 @@ const SLIDE_MS = 8_000;
  * time. It fades to the next every eight seconds, stops while the pointer is
  * over it, and under Reduce Motion it never advances on its own: the arrows are
  * the only way through.
+ *
+ * It is a full-bleed band: it owns the top of the page, edge to edge, with the
+ * cover behind the copy instead of a card inside the page gutters.
  */
 export function TrendingHero({ shelves }: { shelves: Shelf[] }) {
   const reduceMotion = useReducedMotion();
@@ -54,54 +57,61 @@ export function TrendingHero({ shelves }: { shelves: Shelf[] }) {
 
   return (
     <section
-      className="mx-(--body-gutter) mt-6"
+      className="relative isolate overflow-hidden bg-black"
       aria-label="Trending now"
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
     >
-      <div className="relative isolate overflow-hidden rounded-3xl bg-thin-material artwork-stroke">
-        {set.items.map((track, i) => (
-          <img
-            key={track.videoId}
-            src={track.thumbnail ? sizedArtwork(track.thumbnail, 1400) : undefined}
-            alt=""
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 size-full scale-150 object-cover blur-3xl transition-opacity duration-700 ${
-              i === active ? 'opacity-20' : 'opacity-0'
-            }`}
-          />
-        ))}
-        <div className="relative flex items-center gap-10 p-8">
-          <div className="min-w-0 flex-1">
-            <p className="type-caption-emphasized text-key">Trending now</p>
-            <div className="relative mt-2">
-              {set.items.map((track, i) => (
-                <div
-                  key={track.videoId}
-                  aria-hidden={i !== active}
-                  className={`transition-opacity duration-700 ${i === active ? 'opacity-100' : 'pointer-events-none absolute inset-0 opacity-0'}`}
-                >
-                  <h2 className="line-clamp-2 type-large-title-emphasized text-primary">{track.title}</h2>
-                  <p className="mt-1 truncate type-callout text-secondary">
-                    {[track.artists.map((artist) => artist.name).filter(Boolean).join(', '), track.album?.name]
-                      .filter(Boolean)
-                      .join(' \u00b7 ')}
-                  </p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-              <button
-                type="button"
-                onClick={() => playTrack(slide)}
-                className="flex items-center gap-2 rounded-pill bg-key px-5 py-2 type-callout-emphasized text-white hover:brightness-[1.08]"
+      {set.items.map((track, i) => (
+        <img
+          key={track.videoId}
+          src={track.thumbnail ? sizedArtwork(track.thumbnail, 1600) : undefined}
+          alt=""
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 size-full object-cover transition-opacity duration-700 ${
+            i === active ? 'opacity-40' : 'opacity-0'
+          }`}
+        />
+      ))}
+      {/* The copy needs a floor to sit on: dark on the left, and the page's own
+          colour rising from the bottom so the band ends in the feed. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[linear-gradient(90deg,rgba(8,8,16,0.94)_0%,rgba(8,8,16,0.72)_46%,rgba(8,8,16,0.35)_100%)]"
+      />
+      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(0deg,var(--pageBG)_0%,transparent_38%)]" />
+
+      <div className="relative flex h-[420px] items-end gap-12 px-(--body-gutter) pb-12">
+        <div className="min-w-0 flex-1">
+          <p className="type-subhead-emphasized tracking-[0.22em] text-key uppercase">Trending now</p>
+          <div className="relative mt-3">
+            {set.items.map((track, i) => (
+              <div
+                key={track.videoId}
+                aria-hidden={i !== active}
+                className={`transition-opacity duration-700 ${i === active ? 'opacity-100' : 'pointer-events-none absolute inset-0 opacity-0'}`}
               >
-                <Play aria-hidden="true" className="size-4" fill="currentColor" strokeWidth={0} />
-                Play
-              </button>
-              {/* Dots and both arrows wrap as one unit, so the forward arrow never
-                  drops alone onto its own line at narrow widths. */}
-              <div className="flex items-center gap-2">
+                <h2 className="line-clamp-2 type-[700_46px/52px] text-primary">{track.title}</h2>
+                <p className="mt-3 truncate type-title-3 text-secondary">
+                  {[track.artists.map((artist) => artist.name).filter(Boolean).join(', '), track.album?.name]
+                    .filter(Boolean)
+                    .join(' \u00b7 ')}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <button
+              type="button"
+              onClick={() => playTrack(slide)}
+              className="flex items-center gap-2 rounded-pill bg-key px-6 py-2.5 type-body-emphasized text-white hover:brightness-[1.08]"
+            >
+              <Play aria-hidden="true" className="size-4" fill="currentColor" strokeWidth={0} />
+              Play
+            </button>
+            {/* Dots and both arrows wrap as one unit, so the forward arrow never
+                drops alone onto its own line at narrow widths. */}
+            <div className="flex items-center gap-2">
               <div className="flex items-center gap-1.5" role="tablist" aria-label="Trending slides">
                 {set.items.map((track, i) => (
                   <button
@@ -111,7 +121,7 @@ export function TrendingHero({ shelves }: { shelves: Shelf[] }) {
                     aria-selected={i === active}
                     aria-label={track.title}
                     onClick={() => setIndex(i)}
-                    className={`h-[7px] rounded-full transition-all ${i === active ? 'w-[22px] bg-key' : 'w-[7px] bg-quaternary hover:bg-tertiary'}`}
+                    className={`h-[7px] rounded-full transition-all ${i === active ? 'w-[24px] bg-white' : 'w-[7px] bg-white/40 hover:bg-white/70'}`}
                   />
                 ))}
               </div>
@@ -119,7 +129,7 @@ export function TrendingHero({ shelves }: { shelves: Shelf[] }) {
                 type="button"
                 onClick={() => step(-1)}
                 aria-label="Previous"
-                className="grid size-8 place-items-center rounded-full border border-divider text-secondary hover:text-primary"
+                className="grid size-9 place-items-center rounded-full border border-white/30 text-white/80 hover:text-white"
               >
                 <ChevronLeft size={16} />
               </button>
@@ -127,19 +137,18 @@ export function TrendingHero({ shelves }: { shelves: Shelf[] }) {
                 type="button"
                 onClick={() => step(1)}
                 aria-label="Next"
-                className="grid size-8 place-items-center rounded-full border border-divider text-secondary hover:text-primary"
+                className="grid size-9 place-items-center rounded-full border border-white/30 text-white/80 hover:text-white"
               >
                 <ChevronRight size={16} />
               </button>
-              </div>
-              <PrefetchLink to="/library" className="type-callout text-secondary hover:text-primary">
-                or browse your library
-              </PrefetchLink>
             </div>
+            <PrefetchLink to="/library" className="type-callout text-white/70 hover:text-white">
+              or browse your library
+            </PrefetchLink>
           </div>
-          <div className="hidden w-[200px] shrink-0 sm:block">
-            <Artwork src={slide.thumbnail} displayWidth={200} radius={14} eager className="shadow-2xl" />
-          </div>
+        </div>
+        <div className="hidden w-[260px] shrink-0 sm:block">
+          <Artwork src={slide.thumbnail} displayWidth={260} radius={18} eager className="shadow-2xl" />
         </div>
       </div>
     </section>

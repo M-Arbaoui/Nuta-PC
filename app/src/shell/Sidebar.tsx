@@ -321,9 +321,11 @@ export function Sidebar() {
                 around it every eighteen seconds. */}
             <LogoWordmark size={22} />
           </PrefetchLink>}
-          <button ref={closeButton} type="button" className={`grid size-9 place-items-center rounded-nav text-secondary hover:bg-quinary hover:text-primary ${config.desktop ? '' : 'sm:hidden'}`} aria-label="Close menu" onClick={() => setDrawerOpen(false)}>
-            <X size={18} />
-          </button>
+          {!config.desktop && (
+            <button ref={closeButton} type="button" className="grid size-9 place-items-center rounded-nav text-secondary hover:bg-quinary hover:text-primary sm:hidden" aria-label="Close menu" onClick={() => setDrawerOpen(false)}>
+              <X size={18} />
+            </button>
+          )}
         </div>
         <div className="relative z-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-1 [mask-image:linear-gradient(180deg,transparent_0%,#000_10px,#000_calc(100%-12px),transparent_100%)] [scrollbar-width:none]">
           <NavList items={config.desktop ? DESKTOP_PRIMARY : PRIMARY} onNavigate={close} />

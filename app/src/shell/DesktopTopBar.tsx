@@ -31,7 +31,8 @@ export function DesktopTopBar() {
         type="button"
         style={noDrag}
         className="grid size-9 place-items-center rounded-full text-primary hover:bg-quinary"
-        aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
+        aria-label={drawerOpen ? 'Collapse library' : 'Expand library'}
+        title={drawerOpen ? 'Collapse library' : 'Expand library'}
         aria-expanded={drawerOpen}
         onClick={() => setDrawerOpen(!drawerOpen)}
       >
