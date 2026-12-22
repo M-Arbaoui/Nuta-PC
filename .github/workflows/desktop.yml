@@ -70,20 +70,18 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # A release ships Listen Together, addon auth and Last.fm scrobbling, so
-      # it needs the real values: the repository secrets VITE_PARTY_SERVER_URL,
-      # BITCHORD_ADDON_AUTH_URL, LASTFM_API_KEY and LASTFM_SECRET, the values
-      # app/.env.local holds locally. Other builds fall back to a placeholder
-      # party server, as the Checks workflow does.
+      # it needs the real values: the repository secrets BITCHORD_ADDON_AUTH_URL,
+      # LASTFM_API_KEY and LASTFM_SECRET, the values app/.env.local holds
+      # locally. The party server isn't one of them any more: it is Nuta's own
+      # and is set in the build step below, as app/src/config.ts defaults it.
       - name: Check the release settings
         if: github.event_name == 'release'
         env:
-          PARTY: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL }}
           AUTH: ${{ secrets.BITCHORD_ADDON_AUTH_URL }}
           LASTFM_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
         run: |
           missing=0
-          if [ -z "$PARTY" ]; then echo "::error::Set the repository secret VITE_PARTY_SERVER_URL before releasing the desktop app."; missing=1; fi
           if [ -z "$AUTH" ]; then echo "::error::Set the repository secret BITCHORD_ADDON_AUTH_URL before releasing the desktop app."; missing=1; fi
           if [ -z "$LASTFM_KEY" ] || [ -z "$LASTFM_SECRET" ]; then echo "::error::Set the repository secrets LASTFM_API_KEY and LASTFM_SECRET before releasing the desktop app."; missing=1; fi
           exit $missing
@@ -117,7 +115,10 @@ jobs:
       - name: Build the site and the app
         run: pnpm --filter @bitchord/desktop build:app
         env:
-          VITE_PARTY_SERVER_URL: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL || 'https://party.example.com' }}
+          # Nuta's own party server. The repository secret this used to read
+          # still held upstream's api.bitchord.kushagrasingh.in, so every
+          # desktop build made its parties on BitChord's server instead of his.
+          VITE_PARTY_SERVER_URL: https://nuta-f5b9.onrender.com
           BITCHORD_ADDON_AUTH_URL: ${{ secrets.BITCHORD_ADDON_AUTH_URL }}
           # Last.fm scrobbling (desktop/src/scrobble.ts): the phone's key and secret.
           BITCHORD_LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
