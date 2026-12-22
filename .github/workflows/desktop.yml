@@ -69,16 +69,18 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # A release ships Last.fm scrobbling, so it needs the real values: the
-      # repository secrets LASTFM_API_KEY and LASTFM_SECRET, which are also what
-      # app/.env.local holds locally. Addon auth (BITCHORD_ADDON_AUTH_URL) is
-      # asked for but not required: the address belongs to BitChord's own
-      # attestation service, it is not in this repository or in any published
-      # build, and without it a build simply doesn't offer addons that ask for
-      # auth. Blocking every release on a value nobody has stops the installers
-      # that do work, so it is a warning. The party server isn't one of these
-      # any more: it is Nuta's own and is set in the build step below, as
-      # app/src/config.ts defaults it.
+      # Two optional settings, reported here so a release says out loud what it
+      # is shipping without. Neither blocks a build: an installer that works
+      # everywhere except addons that ask for auth, or except Last.fm, is worth
+      # more than no installer, and both are one secret away from being whole.
+      #
+      # - BITCHORD_ADDON_AUTH_URL: the address of BitChord's own attestation
+      #   service. Not in this repository and not in any published build.
+      # - LASTFM_API_KEY / LASTFM_SECRET: a Last.fm API account's pair. They are
+      #   compiled into the main process, so they ship inside the installer.
+      #
+      # The party server isn't one of these any more: it is Nuta's own and is
+      # set in the build step below, as app/src/config.ts defaults it.
       - name: Check the release settings
         if: github.event_name == 'release'
         env:
@@ -86,10 +88,8 @@ jobs:
           LASTFM_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
         run: |
-          missing=0
           if [ -z "$AUTH" ]; then echo "::warning::BITCHORD_ADDON_AUTH_URL is empty, so this build ships without addon auth. Set the secret to turn it back on."; fi
-          if [ -z "$LASTFM_KEY" ] || [ -z "$LASTFM_SECRET" ]; then echo "::error::Set the repository secrets LASTFM_API_KEY and LASTFM_SECRET before releasing the desktop app."; missing=1; fi
-          exit $missing
+          if [ -z "$LASTFM_KEY" ] || [ -z "$LASTFM_SECRET" ]; then echo "::warning::LASTFM_API_KEY / LASTFM_SECRET are empty, so this build doesn't offer Last.fm scrobbling. Set the secrets to turn it back on."; fi
 
       - name: Version from the release tag
         if: github.event_name == 'release'
