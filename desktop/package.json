@@ -2,7 +2,7 @@
   "name": "@bitchord/desktop",
   "productName": "Nuta",
   "private": true,
-  "version": "1.12.2",
+  "version": "1.12.3",
   "description": "Nuta for Windows, macOS and Linux",
   "author": "Mohammed Arbaoui",
   "homepage": "https://nuta-web.vercel.app",
