@@ -695,8 +695,9 @@
     animation: pill-catch 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  /* The wordmark: the N sits in place, and a copy of it takes one slow lap
-   around the word every eighteen seconds, then rests. */
+  /* The wordmark: the N and the word, set as one. The mark holds its place and
+     its three ribbons ripple with the music - that motion is in markWave.ts, not
+     in CSS, because it follows playback rather than a fixed loop. */
 .nuta-wordmark {
   position: relative;
   display: inline-flex;
@@ -713,41 +714,14 @@
   line-height: 1;
   transform: translateY(-0.03em);
 }
-.nuta-wordmark-mark,
-.nuta-wordmark-runner {
+.nuta-wordmark-mark {
   display: inline-flex;
 }
-/* The runner is the N: it sits exactly where the mark would, so the wordmark
-   always reads as one word, and it is the thing that moves. The mark under it
-   is kept for the reduced-motion case and never drawn. */
-.nuta-wordmark-mark {
-  opacity: 0;
-}
-.nuta-wordmark-runner {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  animation: nuta-n-orbit 18s ease-in-out infinite;
-  will-change: transform;
-}
-/* A slow drift around the word, never far from its place: the N leans out,
-   passes under the wordmark and comes back. Small enough that any frame of it
-   still reads as the word "Nuta" rather than as a letter in flight. */
-@keyframes nuta-n-orbit {
-  0%, 100% { transform: translate(0, 0) rotate(0deg); }
-  15% { transform: translate(-2px, -5px) rotate(-6deg); }
-  35% { transform: translate(3px, -6px) rotate(-2deg); }
-  55% { transform: translate(5px, 2px) rotate(5deg); }
-  75% { transform: translate(1px, 5px) rotate(2deg); }
-  90% { transform: translate(-3px, 1px) rotate(-3deg); }
-}
-/* Off-screen or unfocused: hold the lap where it is. */
-body[data-logo-paused='true'] .nuta-wordmark-runner {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .nuta-wordmark-runner { animation: none; opacity: 0; }
-  .nuta-wordmark-mark { animation: none; opacity: 1; }
+/* The mark's ink fills its own viewBox edge to edge, so the ribbons have nowhere
+   to travel unless the SVG is allowed to paint outside it. Without this the wave
+   is clipped flat against the top and bottom of the mark. */
+.nuta-wordmark-mark svg {
+  overflow: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {

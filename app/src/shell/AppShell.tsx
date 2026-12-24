@@ -77,21 +77,6 @@ export function AppShell() {
   useEffect(() => {
     if (config.desktop) useUi.getState().setDrawerOpen(true);
   }, []);
-  // The wordmark's lap pauses whenever nobody is looking at the window.
-  useEffect(() => {
-    const apply = () => {
-      document.body.dataset.logoPaused = String(!document.hasFocus() || document.hidden);
-    };
-    apply();
-    window.addEventListener('focus', apply);
-    window.addEventListener('blur', apply);
-    document.addEventListener('visibilitychange', apply);
-    return () => {
-      window.removeEventListener('focus', apply);
-      window.removeEventListener('blur', apply);
-      document.removeEventListener('visibilitychange', apply);
-    };
-  }, []);
   const [fullScreenMounted, setFullScreenMounted] = useState(fullScreen);
   if (fullScreen && !fullScreenMounted) setFullScreenMounted(true);
   useEffect(() => { if (!fullScreen) setFullScreenMounted(false); }, [fullScreen]);
