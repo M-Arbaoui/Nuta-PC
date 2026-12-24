@@ -331,6 +331,11 @@ function onControl(message: Control) {
       // The flag alone: the phone's new order arrives as its Queue.
       if (message.shuffle !== undefined) usePlayer.setState({ shuffle: message.shuffle });
       break;
+    case 'sync':
+      // Changes nothing: the phone wants the current picture rather than
+      // waiting for the next change, so both go out now.
+      publish(true);
+      break;
   }
   // Soon after, so a seek lands on the other bar at once; the 250 ms check catches a slow one.
   setTimeout(() => publish(true), 80);

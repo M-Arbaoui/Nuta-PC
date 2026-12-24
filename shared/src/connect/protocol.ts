@@ -110,7 +110,25 @@ export interface Load {
   shuffle?: boolean;
 }
 
-export type ControlAction = 'play' | 'pause' | 'seek' | 'next' | 'previous' | 'jump' | 'volume' | 'repeat' | 'shuffle' | 'autoplay' | 'stop';
+/**
+ * `sync` changes nothing: it asks the desktop to republish its State and Queue
+ * now. A phone sends it when it has just started listening for them and wants
+ * the current picture rather than the next change. Older desktops ignore an
+ * action they do not know, so it is safe to send to any build.
+ */
+export type ControlAction =
+  | 'play'
+  | 'pause'
+  | 'seek'
+  | 'next'
+  | 'previous'
+  | 'jump'
+  | 'volume'
+  | 'repeat'
+  | 'shuffle'
+  | 'autoplay'
+  | 'stop'
+  | 'sync';
 
 export interface Control {
   t: 'control';
