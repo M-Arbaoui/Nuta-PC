@@ -205,11 +205,15 @@ export function ShelfView({ shelf }: { shelf: Shelf }) {
 
 /** Shelves in order, each its own section. */
 export function Shelves({ shelves }: { shelves: Shelf[] }) {
+  // A shelf the feed returned with nothing in it is an empty heading and a
+  // blank row; the page is better without it.
   return (
     <>
-      {shelves.map((shelf, i) => (
-        <ShelfView key={`${shelf.title}-${i}`} shelf={shelf} />
-      ))}
+      {shelves
+        .filter((shelf) => shelf.items.length > 0)
+        .map((shelf, i) => (
+          <ShelfView key={`${shelf.title}-${i}`} shelf={shelf} />
+        ))}
     </>
   );
 }
