@@ -13,7 +13,8 @@ import { TrackMenu } from './TrackMenu';
 const isPlayable = (item: MusicItem) => item.kind === 'song' || item.kind === 'video';
 
 /* Lockups (report §2). */
-const lockup = 'flex min-w-0 flex-col [contain:layout_style]';
+const lockup =
+  'group/lockup flex min-w-0 flex-col [contain:layout_style] transition-transform duration-200 ease-out hover:-translate-y-1 active:translate-y-0 active:scale-[0.995] motion-reduce:transform-none motion-reduce:transition-none';
 const caption = 'mt-2 flex min-w-0 flex-col gap-px';
 const title = 'flex min-w-0 items-center type-callout [&>:first-child]:truncate';
 const subtitle = 'truncate type-callout text-secondary';
@@ -47,7 +48,7 @@ function Byline({ item }: { item: MusicItem }) {
 function PlayPlatter({ item }: { item: MusicItem }) {
   return (
     <button
-      className="pointer-events-auto absolute bottom-2.5 left-2.5 grid size-[30px] place-items-center rounded-full bg-thin-material text-white group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] group-focus-visible/art:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-key-bg"
+      className="pointer-events-auto absolute bottom-2.5 left-2.5 z-2 grid size-[30px] place-items-center rounded-full bg-thin-material text-white opacity-0 transition-[opacity,transform] duration-200 ease-out group-hover/lockup:scale-110 group-hover/lockup:opacity-100 group-focus-visible/art:opacity-100 group-active/lockup:opacity-100 [@media(hover:none)]:opacity-100 group-hover/lockup:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-key-bg motion-reduce:transition-none"
       aria-label={`Play ${item.title}`}
       onClick={(e) => {
         e.preventDefault();
@@ -107,21 +108,29 @@ function LockupArtwork({ item, width, aspect, frame = aspect }: { item: MusicIte
   );
   const playing = usePlayer((s) => current && (s.status === 'playing' || s.status === 'buffering'));
   return (
-    <div className="group/art relative rounded-artwork-md">
+    <div className="group/art relative rounded-artwork-md transition-transform duration-300 ease-out group-hover/lockup:scale-[1.04] group-active/lockup:scale-[1.02] motion-reduce:transform-none motion-reduce:transition-none">
+      {/* The shadow the card gains on hover: opacity only, so the lift costs no paint. */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-1 rounded-[inherit] opacity-0 transition-opacity duration-300 ease-out group-hover/lockup:opacity-100 [box-shadow:0_18px_40px_-12px_rgba(0,0,0,0.6)]"
+      />
       <FramedArtwork item={item} width={width} aspect={aspect} frame={frame} />
       {current && (
         <PlayingIndicator
           playing={playing}
-          className={`pointer-events-none absolute bottom-2.5 left-2.5 z-1${isPlayable(item) ? ' group-hover/art:invisible' : ''}`}
+          className={`pointer-events-none absolute bottom-2.5 left-2.5 z-1${isPlayable(item) ? ' group-hover/lockup:invisible' : ''}`}
         />
       )}
-      {href ? (
+      {/* The cover is the play target (his call: tapping it starts the song);
+          the rest of the card, the title above all, still opens the album. */}
+      {isPlayable(item) ? (
+        <button type="button" className={overlayLink} aria-label={`Play ${item.title}`} onClick={() => playTrack(item)} />
+      ) : href ? (
         <PrefetchLink to={href} className={overlayLink} aria-label={item.title} />
-      ) : (
-        <button className={overlayLink} aria-label={`Play ${item.title}`} onClick={() => playTrack(item)} />
-      )}
+      ) : null}
       {/* Hover scrim and platter (report §2: --lockupHoverBGColor, opacity .1s ease-in). */}
-      <div className="pointer-events-none absolute inset-0 z-2 rounded-[inherit] bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100">{isPlayable(item) && <PlayPlatter item={item} />}</div>
+      <div className="pointer-events-none absolute inset-0 z-2 rounded-[inherit] bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/lockup:opacity-100 group-active/lockup:opacity-100" />
+      {isPlayable(item) && <PlayPlatter item={item} />}
       {/* The track menu (report §14) for playable items: top-right, the
           platter's counterpart in the same glass, revealed with the scrim
           and held visible while its menu is open. */}
